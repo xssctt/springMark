@@ -1,0 +1,76 @@
+protobuf的语法详解：
+文件格式是.proto
+比如创建一个文件UserService.proto
+或者OrderService.proto
+版本设定：
+syntax = "proto3";
+
+与java相关的语法：
+后续生成的java文件一个还是多个，正常开发是多个
+option java_mutiple_files = false; 默认false
+指定protobuf生成的类，放置在哪个包里面。
+option java_package = "com.demo"
+指定的protobuf生成的外部类的名字，管理内部类，内部类才是真正开发使用
+option java_outer_classname = "UserService";
+
+逻辑包
+package xxx;
+
+导入
+UserService.proto
+OrderService.proto
+ import "xxx/UserSerivce.proto"
+
+类基本格式：
+枚举
+enum SEASON{
+	
+   SPRING = 0;
+   SUMMBER = 1;
+   枚举必须从0开始
+}
+
+message LoginRequest{
+	 
+     string username = 1;
+     singular string password = 2;
+     int32 age = 3;
+     repeated string status = 4;
+  
+   该类也是从1开始，2是2的29次方-1，注意19000到19999是不能用的，因为protobuf自己在用。
+}
+singular 是修饰单个字段的，确定里面只有一个值，非数组。可以为空 或者"1233456"
+repeated 这个关键字表明被修饰的字段是个数组。返回的是多个字段，等价于java getStatusList
+
+类与类之间可以嵌套
+message LoginRequest{
+	 Result{
+       string url = 1;
+       string name = 2;
+  
+	   }
+	 
+     string username = 1;
+     singular string password = 2;
+     int32 age = 3;
+     repeated string status = 4;
+     Result p = 5; 
+}
+
+gRpc的四种通信方式：
+1. 简单rpc 一元rpc (Unary RPC)
+当client发起调用后，提交数据，并且等待 服务端响应。
+    开发过程中，主要采用就是一元RPC的这种通信方式
+
+2. 服务端流式RPC   (Server Streaming RPC)
+服务端流式RPC 
+一个请求对象，服务端可以回传多个结果对象。
+
+3. 客户端流式RPC   (Client Streaming RPC)  
+客户端发送多个请求对象，服务端只返回一个结果
+
+4. 双向流RPC (Bi-directional Stream RPC)
+客户端可以发送多个请求消息，服务端响应多个响应消息
+
+
+

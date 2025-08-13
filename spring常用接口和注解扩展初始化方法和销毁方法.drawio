@@ -1,0 +1,112 @@
+<mxfile host="Electron" modified="2023-06-05T10:03:41.460Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.2.8 Chrome/112.0.5615.165 Electron/24.2.0 Safari/537.36" etag="dNfn5qcfzEuidpu2Em4g" version="21.2.8" type="device">
+  <diagram name="第 1 页" id="r2Jr7zggQnhBfu0XtefG">
+    <mxGraphModel dx="1941" dy="792" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-6" target="hIWA9-gqGEdcUNY_u6iy-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-6" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;spring在标注@Configuration注解里面利用@Bean注入的对象，&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;@Bean里面有init方法和destroy方法。&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;在标注@Component注解类里面可以定义init方法和destroy方法，&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;init方法上有@PostConstruct注解，&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;destory方法上面有@PreDestroy注解。&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;spring里面标注@Component注解的类实现&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;InitializingBean接口和DisapbleBean接口。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-240" y="160" width="460" height="350" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-7" target="hIWA9-gqGEdcUNY_u6iy-10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-7" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;以上的方法实现以及扩展思想均为一个套路，&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;只是加一些不同的扩展方式，&lt;br style=&quot;border-color: var(--border-color);&quot;&gt;扩展一样的话，后续无论使用哪个方式其实都是可以的。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-170" y="590" width="320" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-9" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;spring常用注解和接口的扩展流程，上面的流程看spring扩展流程节点即可，&lt;br&gt;本流程不详细介绍之前的流程。&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="-400" y="90" width="830" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-10" target="hIWA9-gqGEdcUNY_u6iy-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-10" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;spring生命周期的preInstantiateSingletons()方法会加载剩下所有的bean以及扩展，加载的套路就是先把所有的bean名称获取到然后for循环遍历，遍历每个bean，遍历的过程中进行一步一步的增强操作。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-285" y="860" width="550" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-13" target="hIWA9-gqGEdcUNY_u6iy-16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-13" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;第一个走的扩展接口是InstantiationAwarePostProcessor接口中的postProcessBeforeInstantiation方法。由于是第一个扩展接口，所有经过这个接口的这个方法还未创建对象，就是该对象还未执行初始化方法，可以说还未初始化构造器。这里就相当于可以在对象未初始化之前就可以进行增强操作，或者对于bean的本身名称更改，bean的class类型。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-240" y="1070" width="460" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-16" target="hIWA9-gqGEdcUNY_u6iy-18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-16" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;下面走的接口是SmartInstantiationAwareBeanPostProcessor接口的determineCandidateConstructors方法这里可以确定构造器参数可以对构造器增加参数或者改造等操作。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-260" y="1420" width="500" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-18" target="hIWA9-gqGEdcUNY_u6iy-20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-18" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;对象初始化，构造器初始化。就是创建对象。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-115" y="1654" width="210" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-20" target="hIWA9-gqGEdcUNY_u6iy-22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-20" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;bean的定义信息与bean的类型和bean的名称进行合并，接口是MergedBeanDefinitionPostProcessor，执行的方法是postProcessMergeBeanDefinition。主要的方式就是把bean的定义信息和增强或者扩展后的bean名称或者bean的类型进行合并。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-305" y="1830" width="590" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-22" target="hIWA9-gqGEdcUNY_u6iy-24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-22" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是InstantiatonAwareBeanPostProcessor接口的postProcessAfterInstantiation方法，是在对象初始化后，构造器执行后执行的接口方法，该方法的作用是刚初始化完对象，可以在刚初始化完后做增强或者扩展。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-315" y="2080" width="610" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-24">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-10" y="2580" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-24" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是InstantiationAwareBeanPostProcessor接口的postProcessProperties方法。该方法主要处理一些配置信息。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-265" y="2338" width="510" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-26" target="hIWA9-gqGEdcUNY_u6iy-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-33" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-26" target="hIWA9-gqGEdcUNY_u6iy-32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-36" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-26" target="hIWA9-gqGEdcUNY_u6iy-35">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-26" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是BeanPostProcessor的postProcessBeforeInitialization方法，该方法是已经初始化完毕，该增强的都增强的完事了，剩下最后需要增强的操作，该方法是对对象本身进行增强操作，不涉及到对象的定义信息和对象的类型等。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-230" y="2580" width="440" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-28" target="hIWA9-gqGEdcUNY_u6iy-30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-28" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;@PostConstruct注解方法执行是用的BeanPostProcessor接口的postProcessBeforeInitialization方法，它的方法实现类是InitDestroyAnnotationBeanPostProcessor方法，利用反射机制来执行的person类里面的init方法。借以bean的后置处理器里面的后置处理器初始化前实现的。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-710" y="2970" width="590" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-30" target="hIWA9-gqGEdcUNY_u6iy-38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-30" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;最后的扩展就是BeanPostProcessor接口里面的postProcessAfterInitialization方法，这个方法主要是对bean最后的增强和扩展，扩展套路和初始化前的套路基本一致。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-240" y="3410" width="460" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-32" target="hIWA9-gqGEdcUNY_u6iy-30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-32" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;处理@Bean注解里面的init方法和destroy方法。在执行BeanPostProcessor接口后postProcessBeforeInitialization方法后。会执行initializeBean方法里面的invokeInitMethods方法，然后调用里面的invokeCustomInitMethod方法，针对@Bean注解里面的init方法进行实现，利用反射机制实现。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-80" y="2970" width="650" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="hIWA9-gqGEdcUNY_u6iy-35" target="hIWA9-gqGEdcUNY_u6iy-30">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="930" y="3510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-35" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;处理InitializingBean接口里面的afterPropertiesSet方法，处理的机制和处理@Bean方法里面的init方法差不多，都是调用invokeInitMethods方法里面的方法，只是他们是不同的方法。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="730" y="2985" width="410" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="hIWA9-gqGEdcUNY_u6iy-38" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;然后销毁所有的bean&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-130" y="3710" width="240" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

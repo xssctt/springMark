@@ -1,0 +1,202 @@
+<mxfile host="Electron" modified="2023-08-01T05:26:58.352Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.6.5 Chrome/114.0.5735.243 Electron/25.3.1 Safari/537.36" etag="TELbWUktVS0L--bU9ct8" version="21.6.5" type="device">
+  <diagram name="第 1 页" id="c1YhGsv68a5fSvYMDkqO">
+    <mxGraphModel dx="2069" dy="792" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-1" target="XBkbeqhAUaHB7jSblcX3-2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;tomcat的start流程&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="280" y="50" width="236" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-2" target="XBkbeqhAUaHB7jSblcX3-4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;getServer().start();启动，执行StandardServer里面的startInternal方法，该方法内部的逻辑是遍历所有的service数组对象，然后对每个service对象进行start。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="164.5" y="170" width="467" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-4" target="XBkbeqhAUaHB7jSblcX3-6" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-4" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行StandardService里面的startInternal方法，该方法操作逻辑是先启动Engine引擎，然后在启动为数组对象的执行器Executor，在启动映射监听器mapperListener，最后对Connector连接器数组进行启动，for循环遍历每个进行启动。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="138" y="370" width="520" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-6" target="XBkbeqhAUaHB7jSblcX3-9" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-6" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;先在StandardService的startInternal方法内启动引擎，engine.start();实际上用的是StandardEngine里面的startInternal方法，由于StandardEngine继承了ContainerBase抽象类，利用super.startInternal()调用父类方法。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="72" y="610" width="652" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-9" target="XBkbeqhAUaHB7jSblcX3-11" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-9" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;找到所有的Engine下所有的children,该children是之前解析xml文件添加到hashmap里面的缓存。然后利用执行器，执行器就是对Executor初始化的时候创建的InlineExecutorService();对象，利用该对象执行线程逻辑，利用Futrue线程，把以解析好的xml文件的StandardEngine.StandardHost加入到线程中执行，这里由于是for循环处理，多线程处理的时候也是并行处理。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="102" y="830" width="592" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="XBkbeqhAUaHB7jSblcX3-11" target="XBkbeqhAUaHB7jSblcX3-13" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-11" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;然后利用StandardEngine.StandardHost线程池的执行，获取到StandardEngine.StandardHost.StandardContext,因为一个StandardContext就是一个web应用,StandardContext里面包含多个Wrapper，这里也是跟上一步一样，利用Futrue线程对每个StandardContext进行启动。下面是启动的逻辑。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="77" y="1160" width="642" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-13" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="398" y="1750" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-13" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;beforeStart();在启动StandardContext之前配置好docBase，docBase是项目的名称，可以为空字符串，然后设置项目部署到/Users/xiahongyu/work/J2EE/tomcat10/webapps这个路径下。war包项目也是存储于该目录下，逻辑是解压war包，然后根据文件夹映射好路径读取里面的jsp或者其他class文件，这步并不做任何的解压war包操作，只是确认对应路径和项目所在目录。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="112" y="1400" width="572" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="XBkbeqhAUaHB7jSblcX3-16" target="XBkbeqhAUaHB7jSblcX3-18" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-16" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;开始利用多线程并行处理xml文件解析好的StandardContext对象的所有startInternal方法，该方法处执行大量的代码逻辑，逻辑如下。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="140" y="1750" width="522" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-18" target="XBkbeqhAUaHB7jSblcX3-20" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-18" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;StandardContext的startInternal方法开始执行，内部的方法为postWorkDirectory();逻辑是创建工作目录，比如一个jsp项目，jsp会被编译成servlet.java形式或者其他相关操作存储于该目录下。目录为&lt;br&gt;/Users/xiahongyu/work/J2EE/tomcat10/work/Catalina/localhost/ROOT&lt;/font&gt;&lt;br&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="15" y="1930" width="772" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-20" target="XBkbeqhAUaHB7jSblcX3-22" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-20" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;resourcesStart(); 加载所有的jar包，获取到WebResource对象，然后根据对象里面的jar名称创建对应的文件和目录&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="166" y="2160" width="470" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-22" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="400" y="2620" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-22" value="&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp;if (getLoader() == null) {&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; WebappLoader webappLoader = new WebappLoader();&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; webappLoader.setDelegate(getDelegate());&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; setLoader(webappLoader);&lt;span style=&quot;background-color: initial;&quot;&gt;}&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;给StandardContext设置webAppLoader类加载器，用于加载web应用。&lt;/font&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="16.5" y="2370" width="769" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-28" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-24" target="XBkbeqhAUaHB7jSblcX3-25" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-24" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;设置默认的Rfc6265CookieProcessor()对象。设置字符集。检测jar包是否可以用。如果不可以用影响后续的程序执行。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="166" y="2620" width="470" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-25" target="XBkbeqhAUaHB7jSblcX3-29" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-25" value="&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;Loader loader = getLoader();&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;if (loader instanceof Lifecycle) {&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;((Lifecycle) loader).start();}&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;该上面代码逻辑是创建org.apache.catalina.loader.ParallelWebappClassLoader类加载器，用于加载context标签下每个web应用。&lt;/font&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="25" y="2800" width="752" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-29" target="ce1F1QBpWTgoh_mQnSh4-1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="XBkbeqhAUaHB7jSblcX3-29" target="ce1F1QBpWTgoh_mQnSh4-3" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="XBkbeqhAUaHB7jSblcX3-29" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;fireLifecycleEvent(Lifecycle.CONFIGURE_START_EVENT, null);该方法负责解析每个servlet，以StandardWrapper封装servlet，然后把他们用管道一个一个利用阀门串联起来，方便后期责任链调用，这里的串联用的是单向链表方式。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="61" y="3070" width="680" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;获取到所有的servlet，获取完毕后对每个servlet进行解析，每个解析完以后给他封装到StandardWrapper里面，然后利用阀门的方式给他们串联起来，以StandardEngin.StandardHost.StandardContext.StandardWrapper，里面会封装servlet。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="920" y="3065" width="800" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-3" target="ce1F1QBpWTgoh_mQnSh4-6" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-3" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; ((Lifecycle) pipeline).start();管道启动。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="170" y="3270" width="462" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-6" target="ce1F1QBpWTgoh_mQnSh4-8" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-6" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;给ServerContext里面设置一些值，org.apache.catalina.resources、&lt;br&gt;JarScanner、org.apache.catalina.webappVersion&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="81.5" y="3410" width="639" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-8" target="ce1F1QBpWTgoh_mQnSh4-10" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-8" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;执行servlet的接口ServletContainerInitializer回调，（Springboot就是这种方式回调的），回调方法是onStartup。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="166" y="3600" width="470" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-10" target="ce1F1QBpWTgoh_mQnSh4-13" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-10" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;执行servlet的filter接口的过滤器方法，启动的时候就已经执行了。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="190" y="3770" width="422" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-13" target="ce1F1QBpWTgoh_mQnSh4-15" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-13" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;上面执行的多线程StandardContext执行完毕后，会执行管道&lt;br&gt;&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;if (pipeline instanceof Lifecycle) {&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; ((Lifecycle) pipeline).start();&lt;span style=&quot;background-color: initial;&quot;&gt;}&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;该逻辑会把server.xml里面server标签下配置的所有阀门进行开启，管道会把这些阀门串联在一起，方便后期调用。&lt;/font&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="61" y="3932" width="680" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-15" target="ce1F1QBpWTgoh_mQnSh4-17" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-15" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;setState(LifecycleState.STARTING);这里在war包做解压操作，然后创建相应的文件夹。具体的解析方法在HostConfig类里面。方法是lifecycleEvent，调用里面的start()方法，然后调用start方法里面的deployApps();&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="146.5" y="4170" width="509" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-17" target="ce1F1QBpWTgoh_mQnSh4-19" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-17" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;deployApps()方法执行的逻辑。&lt;br&gt;第一：获取appBase目录路径&lt;br&gt;第二：获取/Users/xiahongyu/work/J2EE/tomcat10/conf/Catalina/localhost目录&lt;br&gt;第三：找到所有的webapps下所有的war包。&lt;br&gt;第四：开始部署war包deployWARs(appBase, filteredAppPaths);&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="-25" y="4410" width="852" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-19" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="401" y="4940" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-19" value="&lt;font style=&quot;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来利用多线程执行war包的解析，套路和多线程解析StandardContext一样，利用future进行解析，封装到一个DeployWar对象里面，然后利用DeployWar对象的run方法进行执行代码逻辑。控制台会打印：&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;信息: 正在部署web应用程序存档文件[/Users/xiahongyu/work/J2EE/tomcat10/webapps/servlet.war]&lt;/span&gt;&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="-6.5" y="4660" width="815" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-21" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-19" target="ce1F1QBpWTgoh_mQnSh4-19" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-22" target="ce1F1QBpWTgoh_mQnSh4-24" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-22" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;真正能够解析war包的是host.addChild(context);，该方法存在于HostConfig的deployWar(cn,war)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="190" y="4940" width="422" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-24" target="ce1F1QBpWTgoh_mQnSh4-26" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-24" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;beforeStart()该方法会在整个tomcat启动时期执行两次，分别是第一次给阀门初始化，初始化的意思就是把StandardEngine到StandardWrapper，把他们串联起来。&lt;br&gt;第二次执行就是准备开始解压war包。对于war包里面的每个servlet进行给StandardWrapper赋值。方便后期调用。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="86.5" y="5140" width="629" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-26" target="ce1F1QBpWTgoh_mQnSh4-28" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-26" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行executors执行器的for循环处理，处理它的逻辑，具体没有相关实现的逻辑，直接跳过。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="121" y="5390" width="560" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-28" target="ce1F1QBpWTgoh_mQnSh4-30" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-28" value="&lt;font style=&quot;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;最后执行连接器，连接器可以在Serivce里面设置多个，connector，这里对Connector数组对象进行了循环遍历。&lt;/font&gt;&lt;br&gt;&lt;div style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp;synchronized (connectorsLock) {&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; for (Connector connector: connectors) {&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;if (connector.getState() != LifecycleState.FAILED) {&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; connector.start();&lt;/span&gt;&lt;span style=&quot;background-color: initial; font-size: 24px;&quot;&gt;}&lt;/span&gt;&lt;span style=&quot;background-color: initial; font-size: 24px;&quot;&gt;}}&lt;/span&gt;&lt;/div&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="180" y="5565" width="442" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-30" target="ce1F1QBpWTgoh_mQnSh4-33" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-30" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;Connector对象里面的startInternal方法其实就是让协议处理器进行启动，protocolHandler.start();&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="211.5" y="5930" width="379" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-36" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="ce1F1QBpWTgoh_mQnSh4-33" target="ce1F1QBpWTgoh_mQnSh4-35" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gQweQ1PQoRgrRtIOtjVy-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="ce1F1QBpWTgoh_mQnSh4-33" target="gQweQ1PQoRgrRtIOtjVy-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-33" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;然后在AbstractProtocol里面进行端点启动endpoint.start();&lt;br&gt;端点启动又到了AbstractEndpoint抽象类中，然后启动它内部的startInternal方法&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="176.5" y="6130" width="449" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="ce1F1QBpWTgoh_mQnSh4-35" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;&lt;font style=&quot;&quot;&gt;调用上一步抽象类的startInternal方法后直接在实现类NioEndpoint类里面实现了startInternal方法。该实现逻辑如下：&lt;br&gt;&lt;br&gt;第一步：new一个同步stack&lt;br&gt;new SynchronizedStack&amp;lt;&amp;gt;(SynchronizedStack.DEFAULT_SIZE, actualBufferPool);&lt;br&gt;&lt;br&gt;第二步：&lt;br&gt;&lt;/font&gt;创建一个默认线程池ThreadPoolExecutor对象，默认最小线程池是10个，最大线程池是200。&lt;br&gt;&lt;br&gt;第三步：初始化限流锁，initializeConnectionLatch();最多支持的请求限流。最大支持8192。&lt;br&gt;&lt;br&gt;第四步：创建Poller对象，执行多线程不断拉取请求。&lt;br&gt;&lt;br&gt;第五步：创建Acceptor&amp;lt;&amp;gt;对象，同意接收请求。一直接收外部来的请求，请求来了以后封装成一个socketWrapper，然后创建一个pollerEvent事件，把数据包装到pollerEvent里面，然后利用Poller对象，在pollerEvent里面不断的拉取数据弹出。然后再交给线程池处理。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="930" y="5895" width="913" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="gQweQ1PQoRgrRtIOtjVy-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;最后执行if (await) {&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp;await();&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp;stop();&lt;span style=&quot;background-color: initial;&quot;&gt;}&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;方法，表示while(true)一直让服务器运行下去。&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;&lt;font style=&quot;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;socket = serverSocket.accept();这行代码在while(true)里面一直执行，只要有请求，那么它就会接收请求。&lt;/font&gt;&lt;br&gt;&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="141" y="6345" width="520" height="225" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,85 @@
+<mxfile host="Electron" modified="2023-07-30T11:07:50.125Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.6.5 Chrome/114.0.5735.243 Electron/25.3.1 Safari/537.36" etag="J0FGrdhaWee_iFKYtRRM" version="21.6.5" type="device">
+  <diagram name="第 1 页" id="DNQZmzUtuxLE9lhDcUT0">
+    <mxGraphModel dx="2069" dy="792" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="MoehgLdLufvlq3LvIpjg-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="MoehgLdLufvlq3LvIpjg-1" target="MoehgLdLufvlq3LvIpjg-2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="MoehgLdLufvlq3LvIpjg-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;tomcat源码流程总结&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="317.5" y="60" width="250" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="MoehgLdLufvlq3LvIpjg-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="MoehgLdLufvlq3LvIpjg-2" target="MoehgLdLufvlq3LvIpjg-4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="MoehgLdLufvlq3LvIpjg-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;tomcat的入口在Boostrap的main方法处，第一步创建Boostrap对象，创建相关对象后执行init的方法。&lt;br&gt;bootstrap.init();&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="254.5" y="170" width="376" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="MoehgLdLufvlq3LvIpjg-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="MoehgLdLufvlq3LvIpjg-4" target="MoehgLdLufvlq3LvIpjg-6" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="MoehgLdLufvlq3LvIpjg-4" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;执行bootstrap.init()方法，该方法所有的执行逻辑是initClassloader，该方法创建一个commonClassloader，然后又创建了两个common下面的catalinaLoader和shardLoader类加载器，用于加载多个web应用相同jar包问题或者类同名问题。然后catalina和shard类加载器设置成common类加载器的子类。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="100" y="360" width="685" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="MoehgLdLufvlq3LvIpjg-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="MoehgLdLufvlq3LvIpjg-6" target="MoehgLdLufvlq3LvIpjg-8" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="MoehgLdLufvlq3LvIpjg-6" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;然后把main方法下的bootstrap赋值给共享变量属性daemon，该属性被volatile修饰，表示属性可见性。然后daemon开始执行加载逻辑，方法是daemon.load(args&lt;span style=&quot;background-color: initial;&quot;&gt;);&lt;/span&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="142.5" y="590" width="600" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="qaKnbBKekYU49CIbbA_A-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="MoehgLdLufvlq3LvIpjg-8" target="qaKnbBKekYU49CIbbA_A-2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="MoehgLdLufvlq3LvIpjg-8" value="&lt;p style=&quot;line-height: 150%;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&lt;br&gt;&lt;/font&gt;&lt;/p&gt;&lt;p style=&quot;line-height: 150%;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;先通过读取server.conf文件读取里面的所有标签配置，然后把所有的对应标签的名称进行对象创建，&lt;/span&gt;&lt;br&gt;&lt;/font&gt;&lt;/p&gt;&lt;p style=&quot;line-height: 150%;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;第一创建的是StandardServer，该标签是整个tomcat最大的对象，包含所有的内部对象。&lt;br&gt;&lt;br&gt;第二创建的是StandardService对象，该标签被server包裹，包含其他Engine以及其它子标签。&lt;br&gt;&lt;br&gt;第三创建的是StandardEngine对象，该标签被server和service所包裹，包含Host或者其他子标签，该StandardEngine创建对象后会给对象里面的管道（pipeline属性设置管道--&amp;gt;StandardEngineValve）。&lt;br&gt;&lt;br&gt;第四创建的是StandardHost对象，然后给StandardHost对象里面的管道设置基础的阀门pipeline.setBasic(new StandardHostValve)。&lt;br&gt;&lt;br&gt;第五创建StandardContext对象，然后给StandardContext里面管道设置基础的阀门pipeline.setBasic(new StandardContextValve)&lt;br&gt;&lt;br&gt;然后通过xml的方式组装好的StandardServer对象，StandardServer对象里面包含StandardService数组对象（可以增加多个），StandardService里面包含StandardEngine一个对象，StandardEngine有个HashMap属性，属性名称是children，&lt;/font&gt;&lt;span style=&quot;font-size: 24px; background-color: initial;&quot;&gt;key是域名，value是{StandardHost}&quot;&lt;/span&gt;&lt;/p&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;StandardEngine[Catalina].StandardHost[localhost]&lt;span style=&quot;background-color: initial;&quot;&gt;&quot;。&lt;/span&gt;&lt;br&gt;&lt;/font&gt;&lt;p style=&quot;line-height: 150%;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;最后StandardHost里面跟Engine一样的children属性，key是空字符串，value是{StandardContext}&quot;&lt;/font&gt;&lt;/p&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;StandardEngine[Catalina].StandardHost[localhost].StandardContext[]&lt;span style=&quot;background-color: initial;&quot;&gt;&quot;&lt;br&gt;&lt;/span&gt;&lt;br&gt;StandardEngine、StandardHost、StandardContext对应的管道pipeline都已经设置好。&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="-253.75" y="770" width="1392.5" height="590" as="geometry" />
+        </mxCell>
+        <mxCell id="qaKnbBKekYU49CIbbA_A-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="qaKnbBKekYU49CIbbA_A-2" target="qaKnbBKekYU49CIbbA_A-4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qaKnbBKekYU49CIbbA_A-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来获取最大的标签对象StandardSever然后针对下面方法进行初始化getServer().init();&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="267.5" y="1440" width="350" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="qaKnbBKekYU49CIbbA_A-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="qaKnbBKekYU49CIbbA_A-4" target="qaKnbBKekYU49CIbbA_A-6" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qaKnbBKekYU49CIbbA_A-4" value="&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; for (Service service : services) {&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; service.init();&lt;/font&gt;&lt;span style=&quot;font-size: medium; background-color: initial;&quot;&gt;}&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;遍历所有的server里面的services实现类StandardService然后对StandardService进行初始化。&lt;/font&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="152.37" y="1630" width="580.25" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="qaKnbBKekYU49CIbbA_A-6" target="kAevY61I4BX3-lgR4pK_-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qaKnbBKekYU49CIbbA_A-6" value="&lt;font style=&quot;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;在StandardService里面对Engine进行初始化，执行的方法是initInternal。&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;然后针对Engine进行执行初始化具体的逻辑，Engine在StandardService里面是个属性。然后在engine初始化的时候创建了InlineExecutorService()对象。&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;然后对执行器Executor进行对象初始化，通过for循环遍历的方式遍历所有的executor执行器。findExecutors()&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;然后对初始化映射监听器进行init，mapperListener.init();&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;然后获取到所有的连接器，对连接器进行循环遍历单线程一个一个init，连接器在service标签里面和Engine是平级，连接器可以在xml里面配置多个。所以这里才会for循环init处理。&lt;/span&gt;&lt;br&gt;&lt;div style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp;synchronized (connectorsLock) {&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; for (Connector connector : connectors) {&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;&quot;&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; connector.init();&lt;/span&gt;&lt;span style=&quot;font-size: 24px; background-color: initial;&quot;&gt;}&lt;/span&gt;&lt;span style=&quot;font-size: 24px; background-color: initial;&quot;&gt;}&lt;/span&gt;&lt;/div&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="118.43" y="1858" width="648.13" height="482" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="kAevY61I4BX3-lgR4pK_-1" target="kAevY61I4BX3-lgR4pK_-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-1" value="&lt;font style=&quot;&quot;&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来针对connector.init()进行初始化，在Connector对象中执行initInternal方法。方法执行的逻辑如下：&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;&lt;br&gt;第一给共享属性adapter创建一个CoyoteAdapter对象，然后传入this，该this就是Connector对象。&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;&lt;br&gt;第二给共享属性的protocolHandler赋值，把adapter设置set到协议处理器当中。&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 24px;&quot;&gt;protocolHandler.setAdapter(adapter);&lt;br&gt;&lt;/span&gt;&lt;br&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&lt;br&gt;第三给协议处理器设置一个执行器属性protocolHandler.setUtilityExecutor(service.getServer().getUtilityExecutor());&lt;br&gt;&lt;br&gt;最后一步执行协议处理器的初始化功能&lt;br&gt;protocolHandler.init();&lt;/font&gt;&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-110.62" y="2420" width="1106.25" height="370" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="kAevY61I4BX3-lgR4pK_-3" target="kAevY61I4BX3-lgR4pK_-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-3" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;在执行协议处理器的时候，默认执行的是Http1.1Protocol的处理器，在Connector创建对象的时候构造器默认就创建了1.1的协议。然后对该协议处理器进行初始化，初始化主要的逻辑是设置endpointName名称--&quot;http-nio-8090&quot;，针对endpoint进行初始化，执行代码是&lt;br&gt;endpoint.init();&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="137.49" y="2870" width="610" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="kAevY61I4BX3-lgR4pK_-5" target="kAevY61I4BX3-lgR4pK_-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-5" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来的逻辑是初始化endpoint，主要的逻辑就是绑定端口，执行的方法是在AbstractEndpoint抽象类里面的bindWithClearup();&lt;br&gt;上述方法内直接执行的是一个留给子类的抽象方法bind(),具体实现是NioEndpoint类。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="192.49" y="3140" width="500" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="kAevY61I4BX3-lgR4pK_-7" target="kAevY61I4BX3-lgR4pK_-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-7" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;NioEndpoint类里面的bind()方法执行的逻辑有三个，&lt;br&gt;第一initServerSocket()，主要的操作就是初始化nio的ServerSocketChannel，然后设置好端口号和相关localhost地址，把他们注册到ServerSocketChannel，然后将该nio的ServerSocketChannel通道设置成阻塞方式。&lt;br&gt;&lt;br&gt;第二&amp;nbsp;setStopLatch(new CountDownLatch(1));设置计数器。&lt;br&gt;&lt;br&gt;第三初始化ssl（https）注释表示如果有需要的话则初始化。&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="183.76" y="3420" width="517.49" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="kAevY61I4BX3-lgR4pK_-9" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;所有以上的标签类初始化完毕后，下面就等待启动，启动后就可以接收所有的请求。所谓初始化就是该创建对象的创建对象，把阀门和管道准备好，以及设置好要接收的ip地址和端口号等待请求的接收。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="238.76" y="3910" width="407.49" height="190" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

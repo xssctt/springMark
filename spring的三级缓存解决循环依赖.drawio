@@ -1,0 +1,168 @@
+<mxfile host="Electron" modified="2023-06-11T13:48:22.793Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.3.7 Chrome/112.0.5615.204 Electron/24.5.0 Safari/537.36" etag="GzClcuJgTvXElQ4pi68b" version="21.3.7" type="device">
+  <diagram name="第 1 页" id="jND-KhFd3jApOeuvdSMc">
+    <mxGraphModel dx="2069" dy="792" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="aWd6IE6xC006rzSDJTuO-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-1" target="aWd6IE6xC006rzSDJTuO-2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;这里面创建了A对象注入了B对象，创建了B对象又注入了A对象，然后B的方法被Aop所切面，aop切面后生成了代理类。所以这里的B对象不是对象本身，是代理类。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="-105" y="100" width="450" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-2" target="aWd6IE6xC006rzSDJTuO-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;A开始&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="58.44" y="300" width="123.12" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-4" target="aWd6IE6xC006rzSDJTuO-6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-70" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-4" target="aWd6IE6xC006rzSDJTuO-67">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="150" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-75" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fillColor=#e51400;strokeColor=#B20000;strokeWidth=3;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1360" y="990" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="-250" y="415" />
+              <mxPoint x="-250" y="1170" />
+              <mxPoint x="1360" y="1170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-4" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;getBean(beanName)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="10.860000000000014" y="400" width="218.28" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-6">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="590" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-6" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;检查缓存getSingleton(beanName,allowEarlyReference)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="-110" y="490" width="460" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-9" target="aWd6IE6xC006rzSDJTuO-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-9" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;singletonsCurrentlyInCreation&lt;br&gt;标记A单例对象正在创建中&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="-10" y="590" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-55" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-11" target="aWd6IE6xC006rzSDJTuO-54">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-11" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;A@2565对象初始化完毕&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="13.279999999999973" y="700" width="213.44" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-13" value="singletonFactories：三级缓存&lt;br&gt;&lt;font color=&quot;#e6e6e6&quot;&gt;存入A@2565（已被删除）&lt;/font&gt;&lt;br&gt;存入B@3071" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e51400;fontColor=#ffffff;strokeColor=#B20000;" vertex="1" parent="1">
+          <mxGeometry x="860" y="440" width="203" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-14" value="earlySingletonObject：二级缓存&lt;br&gt;存入A@2565" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e51400;fontColor=#ffffff;strokeColor=#B20000;" vertex="1" parent="1">
+          <mxGeometry x="860" y="370" width="203" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-15" value="singletonObject：一级缓存" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e51400;fontColor=#ffffff;strokeColor=#B20000;" vertex="1" parent="1">
+          <mxGeometry x="860" y="300" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-58" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=3;fillColor=#f8cecc;strokeColor=#b85450;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-24" target="aWd6IE6xC006rzSDJTuO-27">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1140" y="950" />
+              <mxPoint x="1140" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-24" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;通过@Autowired注解注入B属性&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="-10" y="940" width="260" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-27" target="aWd6IE6xC006rzSDJTuO-29">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-27" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;B开始&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1398.44" y="290" width="123.12" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-41" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-29" target="aWd6IE6xC006rzSDJTuO-36">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-29" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;getBean(beanName)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1350.86" y="390" width="218.28" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-43" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-32" target="aWd6IE6xC006rzSDJTuO-34">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-32" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;singletonsCurrentlyInCreation&lt;br&gt;标记B单例对象正在创建中&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="585" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-51" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-34" target="aWd6IE6xC006rzSDJTuO-50">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-34" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;B@3071对象初始化完毕&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="1353.28" y="700" width="213.44" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-65" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fillColor=#008a00;strokeColor=#005700;strokeWidth=3;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-35" target="aWd6IE6xC006rzSDJTuO-4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="968" />
+              <mxPoint x="420" y="415" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-35" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;通过@Autowired注解注入A属性&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="948" width="260" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-36" target="aWd6IE6xC006rzSDJTuO-32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-36" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;检查缓存getSingleton(beanName,allowEarlyReference)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="480" width="460" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-52" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fillColor=#ffe6cc;strokeColor=#d79b00;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-50" target="aWd6IE6xC006rzSDJTuO-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-53" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-50" target="aWd6IE6xC006rzSDJTuO-35">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-50" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;addSingletonFactory&lt;br&gt;(beanName,objectFactory)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f0a30a;fontColor=#000000;strokeColor=#BD7000;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="800" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-56" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-54" target="aWd6IE6xC006rzSDJTuO-24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-57" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-54" target="aWd6IE6xC006rzSDJTuO-13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-54" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;addSingletonFactory&lt;br&gt;(beanName,objectFactory)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f0a30a;fontColor=#000000;strokeColor=#BD7000;" vertex="1" parent="1">
+          <mxGeometry x="-10" y="810" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-61" value="注入B对象" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="270" y="928" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-62" value="把A对象先注入到三级缓存当中" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="670" y="800" width="190" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-63" value="把B对象先注入&lt;br&gt;到三级缓存当中" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1186" y="790" width="110" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-66" value="注入A对象" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="940" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-72" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="aWd6IE6xC006rzSDJTuO-67" target="aWd6IE6xC006rzSDJTuO-14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-67" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;getEarlyBeanReference&lt;br&gt;(beanName, mbd, bean)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f0a30a;fontColor=#000000;strokeColor=#BD7000;" vertex="1" parent="1">
+          <mxGeometry x="470" y="430" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-71" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;检测是否是代理对象，&lt;br&gt;如果是否是代理对象都放到二级缓存中&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="414" y="375" width="330" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="aWd6IE6xC006rzSDJTuO-76" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;B通过属性注入A后，利用getBean(A)返回A对象，&lt;br&gt;目前已经给B中的A属性赋值完毕，A存在二级缓存中&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="520" y="1119" width="440" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

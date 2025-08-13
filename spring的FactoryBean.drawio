@@ -1,0 +1,99 @@
+<mxfile host="Electron" modified="2023-06-08T02:07:05.549Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.2.8 Chrome/112.0.5615.165 Electron/24.2.0 Safari/537.36" etag="_knmSFw3onKeG67z6Vy5" version="21.2.8" type="device">
+  <diagram name="第 1 页" id="Nnyxmu3N7RiyG8AMX38J">
+    <mxGraphModel dx="1114" dy="792" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="EYDVElie7DHdJ3whT145-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="EYDVElie7DHdJ3whT145-2" target="EYDVElie7DHdJ3whT145-3" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;FactoryBean的执行流程图，该接口属于spring的接口，该接口特性就是只是包裹一个对象，被包裹的对象不属于spring本身的对象。FactoryBean提供了三个方法第一个是返回对象本身，第二个是返回对象类型，第三个是设置该对象的单例或者多例&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="170" y="10" width="530" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="EYDVElie7DHdJ3whT145-3" target="EYDVElie7DHdJ3whT145-5" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-3" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;与其他spring除了内部组件扩展和对象以外，FactoryBean也会走到最后面的preInstantiateSingletons()方法，该方法属于springioc刷新十二大步的最后一步，该操作主要就是把所有的未在单例池map里面创建的对象都拿过来循环一个一个判断进行创建。FactoryBean也是该操作。执行的流程与其他的Bean不一样的是最后的执行方法。先以扩展流程走起。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="51.879999999999995" y="260" width="766.25" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="EYDVElie7DHdJ3whT145-5" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="435" y="800" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-5" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是InstantiationAwareBeanPostProcessor接口的postProcessBeforeInstantiation方法，该方法和之前的套路一样，可以在对象未初始化前进行增强或者改变它的本身，或者在他这边创建代理对象等操作。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="110" y="550" width="650" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="EYDVElie7DHdJ3whT145-7" target="EYDVElie7DHdJ3whT145-9" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-7" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是SmartInstantiationAwareBeanPostProcessor接口的determineCandidateConstructors方法，该方法可以对未初始化的对象进行构造器的参数增加以及参数更改等操作或者参数赋值等操作。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="71.25" y="800" width="727.5" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="EYDVElie7DHdJ3whT145-9" target="EYDVElie7DHdJ3whT145-11" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-9" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;FactoryBean无参构造器对象初始化&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="240" y="1000" width="390" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="EYDVElie7DHdJ3whT145-11" target="EYDVElie7DHdJ3whT145-13" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-11" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是MergedBeanDefinitionPostProcessor接口的postProcessMergedBeanDefinition方法，这里可以从新定义bean的定义信息，定义好了以后可以直接把它合并到bean的里面。符合接口的名称&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="132.51" y="1150" width="604.99" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="EYDVElie7DHdJ3whT145-13" target="EYDVElie7DHdJ3whT145-15" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-13" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是InstantiationAwareBeanPostProcessor接口的postProcessAfterInstantiation方法，主要是在初始化以后执行的，这里可以对刚刚初始化的对象进行操作。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="130.01" y="1370" width="610" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="EYDVElie7DHdJ3whT145-15" target="EYDVElie7DHdJ3whT145-17" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-15" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是InstantiationAwareBeanPostProcessor接口的&amp;nbsp; postProcessProperties属性赋值接口&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="120.00999999999999" y="1580" width="630" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="EYDVElie7DHdJ3whT145-17" target="EYDVElie7DHdJ3whT145-19" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-17" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是BeanPostProcessor接口的postProcessBeforeInitialization方法，该方法是以上的步骤执行完毕后增强的。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="211.01" y="1710" width="448" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="EYDVElie7DHdJ3whT145-19" target="sag4zGpFMMOQ89P8SDIO-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EYDVElie7DHdJ3whT145-19" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是BeanPostProcessor接口的postProcessAfterInitialization方法，该方法是以上的步骤执行完毕后增强的。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="211.01" y="1900" width="448" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sag4zGpFMMOQ89P8SDIO-1" target="sag4zGpFMMOQ89P8SDIO-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;上面的后置处理器后的初始化已经完毕后，就开始走最后的初始化接口，该接口的名字叫做智能初始化单例，接口是SmartInitializingSingleton，方法是afterSingletonsInstantiated，该代码逻辑主要就是让spring的内部类internalEventListenerProcessor进行对智能接口的实现。这里会调用两次FactoryBean的getObjectType方法，但是本身是和FactoryBean是没什么关系的。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="211.01" y="2100" width="448.99" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="sag4zGpFMMOQ89P8SDIO-3" target="sag4zGpFMMOQ89P8SDIO-9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-3" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来调用Bean的最后刷新，最后调用finishRefresh()里面的getLifecycleProcessor().onRefresh();方法，这里面的方法会调用isSingleton，该方法作用是返回bean的类型是否单例，true是单例，false是多例&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="137.76" y="2540" width="594.49" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="sag4zGpFMMOQ89P8SDIO-5" target="sag4zGpFMMOQ89P8SDIO-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-5" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;以上所有的Bean启动完毕，启动完毕以后只要不调用close方法的话，那么它就在运行期内，运行期内就可以调用缓存池里面的bean。调用缓存池里面的bean也是需要遍历缓存池里面所有的bean然后找到匹配项进行返回，该匹配项是通过扫描所有的bean进行匹配的，然后给他单独存储到一个缓存里面，提高性能。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="215.51" y="2960" width="440" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-7" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;从FactoryBean里面调用的bean并不属于springioc容器本身的bean，它返回的多例都是自身的对象返回跟springioc是没有任何关系的。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="237.76" y="3310" width="394.49" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="sag4zGpFMMOQ89P8SDIO-9" target="sag4zGpFMMOQ89P8SDIO-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sag4zGpFMMOQ89P8SDIO-9" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来还会调用一次FactoryBean包裹对象的具体类型。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="320.51" y="2770" width="229.99" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

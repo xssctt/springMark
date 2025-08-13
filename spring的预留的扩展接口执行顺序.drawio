@@ -1,0 +1,159 @@
+<mxfile host="Electron" modified="2023-05-22T05:31:55.052Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.2.8 Chrome/112.0.5615.165 Electron/24.2.0 Safari/537.36" etag="taRDqb1yjPvzYACsYELC" version="21.2.8" type="device">
+  <diagram id="QGJ_8XgDyKAX4RxCu0ZH" name="第 1 页">
+    <mxGraphModel dx="1941" dy="796" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=24;" parent="1" source="EmeH4erzhRYbrCMM1c_z-1" target="gZv29ingC_Y8I9OV5rZ7-1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="EmeH4erzhRYbrCMM1c_z-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;第一个扩展接口是org.springframework.context.annotation包下的Condition接口的matches方法，里面包含两个参数，第一个参数是ConditionContext，该参数包含了AnnotationConfigApplicationContext应用程序启动入口对象、beanFactory的工厂对象、environment系统环境以及java环境变量对象、resourceLoader资源加载器、ClassLoader类加载器。&lt;br&gt;以上几个参数可以对bean的定义信息以及springioc内部加载时进行扩展或者变更，由于Condition接口优先于ioc生命周期加载前，所以如果定义按条件加载bean的定义信息或者bean对象的话或者bean工厂对象等等可以在最初就限制好条件。&lt;br&gt;&lt;br&gt;第二个参数是AnnotatedTypeMetadata，该参数可以针对标注@Configuration注解的类进行扩展或者进行变更等操作，由于springioc在加载时要先加载内部配置类标注@Configuration注解的类，所以该注解提供的参数可以做扩展或者改变内部的相关操作。第二个参数还能拿到配置类里面的所有注解。实际上就是MainConfig类（标注@Configuration注解的类）&lt;br&gt;&lt;br&gt;由于Condition接口还没有加载到可以扫描所有标注@Component注解的类，所以这里不能对@Component注解的类以及其他注入注解的类进行扩展。主要是还没执行到那里。&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="-100" y="170" width="1060" height="470" as="geometry" />
+        </mxCell>
+        <mxCell id="EmeH4erzhRYbrCMM1c_z-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;以下流程图是针对springioc的生命周期执行顺序的拦截以及扩展接口进行的总结&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+          <mxGeometry x="-20" y="130" width="860" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=24;" parent="1" source="gZv29ingC_Y8I9OV5rZ7-1" target="gZv29ingC_Y8I9OV5rZ7-4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;在springioc容器刷新十二大步的执行刷新工厂方法invokeBeanFactoryPostProcessors(beanFactory)。&lt;br&gt;该方法可以进行扩展很多的类，第一个需要扩展的类就是接口为Condition接口的实现类，可以在里面做一些扩展，套路和上面一模一样。&lt;br&gt;该Condition接口会在同一个invokeBeanFactoryPostProcessors方法中执行两次。&lt;br&gt;该两次执行的方法位置一个在ConfigurationClassParser.processConfigurationClass方法。另一个在doProcessConfigurationClass方法里面。&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="-17.5" y="750" width="895" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-3" value="上面和下面的Condition接口一共会执行三次初始化，以及执行三次matches方法" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="-5" y="700" width="860" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=24;" parent="1" source="gZv29ingC_Y8I9OV5rZ7-4" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="430" y="1570" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-4" value="接下来可以扩展TypeFilter接口，该接口主要是以@ComponentScan注解进行定义，这里面可以定义按照规则扫描某包下所有的类。TypeFilter接口就可以定义这些规则，这些规则还有很多其他方式，详细见源码。&lt;br&gt;&lt;br&gt;该接口TypeFilter扩展的时候，进入接口中的match方法是没有标注@Component注解的，这里可以针对没有标注@Component注解的类进行扩展或者增强。&lt;br&gt;&lt;br&gt;标注的@Component注解的类不会进入接口TypeFilter类中的match方法。值得注意的是match方法中的两个参数一个是MetadataReader，另一个是MetadataReaderFactory，第一个参数每一次进来时候对象都不一样。第二个参数每次进来时对象都一样。" style="rounded=0;whiteSpace=wrap;html=1;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="-10" y="1130" width="880" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-6" value="该下面的意思是标注了@Component注解的类不需要进入match方法进一步处理，&lt;br&gt;没有标注则是否需要进一步处理。" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="-31" y="1060" width="890" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=24;" parent="1" source="gZv29ingC_Y8I9OV5rZ7-7" target="9fo5od5xy_RgHBmKIPMB-4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-7" value="在执行完上述方法外又会进入接口Condition的matches方法，套路和第一步一样。&lt;br&gt;后续开始进入标注@Import注解的类，该类有两个扩展接口。&lt;br&gt;&lt;br&gt;第一个扩展接口是ImportBeanDefinitionRegistrar接口，该接口处有两个方法，方法名称都是registerBeanDefinitions()。该类在使用@Import注解时可以定义一些导入规则或者bean的定义信息规则，或者可以修改bean的名字等。&lt;br&gt;第二个registerBeanDefinitions()是第一个方法的增强方法，可以对第一个方法继续增强或者扩展，唯一不同的是第二个方法不能针对bean的名称进行修改。&lt;br&gt;&lt;br&gt;以上以@Import注解导入的自定义扩展类，可以在bean的定义时期改变bean的生命周期、是否单例、是否懒加载等等一系列扩展或增强。" style="rounded=0;whiteSpace=wrap;html=1;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="-7.5" y="2000" width="875" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=24;" parent="1" source="gZv29ingC_Y8I9OV5rZ7-9" target="gZv29ingC_Y8I9OV5rZ7-7" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gZv29ingC_Y8I9OV5rZ7-9" value="接下来开始扩展接口ImportSelector类的selectImports()方法，该方法可以直接返回类的全类名。例如：com.demo.imports.Brand。该方法不能返回com.demo，它并不具备扫描全部路径的条件，只能扫描单个的类。" style="rounded=0;whiteSpace=wrap;html=1;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="40" y="1770" width="780" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=24;" parent="1" source="9fo5od5xy_RgHBmKIPMB-1" target="gZv29ingC_Y8I9OV5rZ7-9" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;ImportBeanDefinitionRegistrar接口初始化，可以在该接口初始化的时候做点什么。&lt;br&gt;&lt;br&gt;其次初始化的是ImportSelector接口的子类，同上做点什么&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="-12.5" y="1540" width="885" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=24;" parent="1" source="9fo5od5xy_RgHBmKIPMB-4" target="9fo5od5xy_RgHBmKIPMB-7" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-4" value="在执行完上述方法以后，优先对bean定义信息注册中心后置处理器&lt;br&gt;-&amp;gt;BeanDefinitionRegistryPostProcessor接口的子类进行初始化，&lt;br&gt;&lt;br&gt;然后在调用其中的postProcessBeanDefinitionRegistry(registry)方法，这里可以自定义类然后继承该接口实现该方法，可以对registry进行扩展或者其他增强等操作。&lt;br&gt;&lt;br&gt;由于该接口继承了BeanFactoryPostProcessor接口，那么实现BeanDefinitionRegistryPostProcessor接口也要对BeanFactoryPostProcessor里面的postProcessBeanFactory(beanFactory)方法进行重写，这里可以对该方法已经形成好的beanFactory工厂进行扩展。&lt;br&gt;&lt;br&gt;上一步主要针对bean的定义信息进行扩展，postProcessBeanFactory主要对bean工厂进行扩展或者增强。" style="rounded=0;whiteSpace=wrap;html=1;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="25" y="2520" width="810" height="490" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=24;" parent="1" source="9fo5od5xy_RgHBmKIPMB-7" target="9fo5od5xy_RgHBmKIPMB-11" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-7" value="在执行上述方法以后，对bean的定义信息增强完毕以后，又在同一个类对bean的工厂增强完毕后。&lt;br&gt;&lt;br&gt;接下来就开始扩展beanFactory的增强，接口是BeanFactoryPostProcessor，首先先进行该类的子类初始化，其次开始执行其中的postProcessBeanFactory(beanFactory)，这里可以对bean的工厂进行增强和扩展。" style="rounded=0;whiteSpace=wrap;html=1;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="155" y="3130" width="550" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-8" value="postProcessBeanFactory实际上执行了两次在bean的定义信息注册中心后置处理器执行了一次，&lt;br&gt;又在bean工厂后置处理器又执行了一次。" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="-95" y="3060" width="1040" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=24;" parent="1" source="9fo5od5xy_RgHBmKIPMB-11" target="9fo5od5xy_RgHBmKIPMB-13" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-11" value="接下来对bean的后置处理器进行初始化，先初始化四个接口。&lt;br&gt;&lt;br&gt;最顶层的接口是BeanPostProcessor，该接口先进行初始化，其次是InstantiationAwarePostProcessor，然后是MergedBeanDefinitionPostProcessor，最后是SmartInstantiationAwarePostProcessor。&lt;br&gt;&lt;br&gt;以上接口初始化是在springioc执行十二大步的registerBeanPostProcessors(beanFactory)方法。&lt;br&gt;这里主要针对自定义实现的扩展接口进行初始化，并不会执行接口中的方法。" style="rounded=0;whiteSpace=wrap;html=1;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="15.5" y="3550" width="829" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=24;" parent="1" source="nOruie4AlgprN2lCbpip-3" target="9fo5od5xy_RgHBmKIPMB-17" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-13" value="接下来执行springioc刷新十二大步的其中registerListener()方法，其中的SmartInstantiationAwareBeanPostProcessor接口的predictBeanType方法进行执行，剩下没有创建的bean（在singletonObjects里面没有创建的bean），会先用predictBeanType方法推测它的bean类型。&lt;br&gt;&lt;br&gt;在该处可以对还没有在单例池创建的对象可以做扩展，可以做狸猫换太子的操作。&lt;br&gt;&lt;br&gt;注意：这里并不会初始化实现ApplicationListener接口的子类" style="rounded=0;whiteSpace=wrap;html=1;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="102.5" y="3970" width="655" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="9fo5od5xy_RgHBmKIPMB-17" target="GwSUJYFXZMWTIf5SDodV-10" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9fo5od5xy_RgHBmKIPMB-17" value="接下来在执行springioc刷新十二大步的finishBeanFactoryInitialization(beanFactory)方法时，&lt;br&gt;&lt;br&gt;里面会有个根据LoadTimeWeaverAware接口进行查找没有在单例缓存池创建的bean，此处是会触发SmartInstantiationAwareBeanPostProcessor的predictBeanType方法，这里仍然可以操作狸猫换太子的扩展。" style="rounded=0;whiteSpace=wrap;html=1;fontSize=24;" parent="1" vertex="1">
+          <mxGeometry x="130" y="4410" width="600" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="nOruie4AlgprN2lCbpip-1" target="GwSUJYFXZMWTIf5SDodV-2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="nOruie4AlgprN2lCbpip-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;首先执行的是接口InstantiationAwareBeanPostProcessor的实例化前的后置处理器，方法是postProcessBeforeInstantiation(beanClass,beanName)，这个扩展接口的方法参数是beanClass是bean的class类型，可以获取到bean的class类型，对class类型进行增强操作，第二个参数是beanName，可以在这里对于bean的名称进行操作。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="-21.25" y="5186" width="902.5" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="nOruie4AlgprN2lCbpip-4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=24;" parent="1" source="9fo5od5xy_RgHBmKIPMB-13" target="nOruie4AlgprN2lCbpip-3" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="430" y="4290" as="sourcePoint" />
+            <mxPoint x="430" y="4410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="nOruie4AlgprN2lCbpip-3" value="&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-size: 24px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; background-color: rgb(251, 251, 251); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;predictBeanType这个方法会在上面和下面一共执行两次操作。&lt;/span&gt;" style="text;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="95" y="4350" width="670" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来就是每个bean都需要走的增强接口，这些增强接口是在bean获取时进行增强的，&lt;br&gt;每个被创建的bean都是独立生成出来的，在getBean操作时，&lt;br&gt;如果map单实例缓存池里面有这个bean，则直接获取然后return返回，&lt;br&gt;如果没有这个bean的话，则会走创建过程，这个创建过程会走一系列的扩展接口。&lt;br&gt;这个bean走的这些扩展接口对于bean的本身会有变化，不会影响到其他的bean。&lt;br&gt;因为每个bean都是独立创建的，所以相互不会受任何影响。&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+          <mxGeometry x="-50" y="4770" width="950" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="FgSy6oeboaBd8DOZEf4M-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="GwSUJYFXZMWTIf5SDodV-2" target="FgSy6oeboaBd8DOZEf4M-1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;下面执行的是接口SmartInstantiationAwareBeanPostProcessor的determineCandidateConstructors方法，里面还是一样的beanClass类型参数和beanName的名称，这里可以针对bean的本身构造器进行改造，增加参数或者修改参数等等&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="110" y="5450" width="640" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="GwSUJYFXZMWTIf5SDodV-4" target="GwSUJYFXZMWTIf5SDodV-6" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-4" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;执行的是MergeBeanDefinitionPostProcessor的postProcessMergedBeanDefinition方法里面传三个参数，beanDefinition、beanType、beanName。这个接口的方法可以对该bean进行从新定义bean整个操作，可以针对bean更改它的生命周期、单例或者多例等操作还可以把它变成代理等等，该接口也是扩展接口。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="140" y="5990" width="580" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="GwSUJYFXZMWTIf5SDodV-6" target="GwSUJYFXZMWTIf5SDodV-8" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-6" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;执行的是InstantiatonAwareBeanPostProcessor接口的postProcessAfterInstantiation方法，套路postProcessBeforeInstantiation的方法差不多，属于实例化后的后置处理器操作，也是增强bean的预留接口。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="135" y="6310" width="590" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.476;entryY=-0.011;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="GwSUJYFXZMWTIf5SDodV-8" target="GwSUJYFXZMWTIf5SDodV-14" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-8" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;InstantiationAwareBeanPostProcessor接口postProcessProperties，方法参数有pvs、bean和beanName，该方法的意思是就是处理bean的配置参数。具体没用过后期再说。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="195" y="6540" width="470" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="GwSUJYFXZMWTIf5SDodV-10" target="nOruie4AlgprN2lCbpip-1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-10" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;获取所有未创建的bean，然后for循环遍历，遍历每个bean进行创建，创建的流程在下面。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="150" y="4970" width="560" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="FgSy6oeboaBd8DOZEf4M-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="GwSUJYFXZMWTIf5SDodV-14" target="FgSy6oeboaBd8DOZEf4M-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="GwSUJYFXZMWTIf5SDodV-14" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;执行所有的Aware接口里面的方法，这个是在所有扩展接口结束后进行执行的，EnvironmentAware、EmbeddedValueResolverAware、ResourceLoaderAware、ApplicationEventPublisherAware、MessageSourceAware、ApplicationStartupAware、ApplicationContextAware&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="230" y="6780" width="420" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="FgSy6oeboaBd8DOZEf4M-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="FgSy6oeboaBd8DOZEf4M-1" target="GwSUJYFXZMWTIf5SDodV-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FgSy6oeboaBd8DOZEf4M-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;利用spring的反射机制对bean进行对象创建，这里创建对象就是对对象进行初始化，不做调用其他任何方法。上面的操作就是在实例化前增强，以及在实例化之前看构造器的参数是否要增加或者修改参数等操作。&lt;/font&gt;" style="whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="135" y="5740" width="590" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="FgSy6oeboaBd8DOZEf4M-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="FgSy6oeboaBd8DOZEf4M-4" target="FgSy6oeboaBd8DOZEf4M-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="FgSy6oeboaBd8DOZEf4M-4" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;执行BeanPostProcessor接口里面的postProcessBeforeInstantiation方法，套路和上面的InstantiationAwareBeanPostProcessor接口一样，执行bean后置处理器实例化前的操作，相当于又执行了一次该方法增强。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="180" y="7210" width="520" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="FgSy6oeboaBd8DOZEf4M-7" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;最后执行BeanPostProcessor接口里面的postProcessAfterInstantiaton方法，套路和上面一样，只不过是bean最后都创建完毕以后最后的增强。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="235" y="7470" width="410" height="200" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,360 @@
+Nacos的源码介绍：
+nacos有临时实例和持久实例
+临时实例：默认为临时实例。client的Instance仅会注册到nacos的内存中，不会持久到nacos磁盘里面。 其健康监测为client模式，意思是说client会主动向server端上报健康状态。默认心跳间隔5秒。在15秒内server端未收到client的心跳，则会将其标记为不健康状态，在30秒内若收到了client的心跳，则重新恢复健康状态，否则将该实例从server端内存清除。这说明server会自动清理超过30秒没有心跳的client的实例。	
+持久实例：服务不仅会注册到nacos内存，同时也会被持久化到磁盘内部。其健康监测机制为server模式，即server会去主动检查client的健康状态，默认每20秒检测一次，健康检测失败后服务实例会被标记为不健康状态，但不会被清除，因为是持久化到磁盘的，对不健康的持久实例的清除，需要专门进行清理。
+
+应用场景：
+临时实例适合存在于突发流量暴增的互联网项目。因为临时实例可以实现弹性扩容。
+
+nacos client api：
+Instance 实例代表一个nacos client主机实例。
+ServiceInfo 微服务实例信息，其中包含着一个Instance列表。
+NamingService 只有一个实现接口NacosNamingService，通过这个类的实例，可以完成client与server端的通信，例如注册/取消注册，订阅/取消订阅，获取server状态，获取server指定的instance。
+
+nacos client端是如何在被整合到springcloud的组件上的？
+在spring-cloud-commons包里面，找到META_INF下面的spring包里面的org.springframework.cloud.client.serviceregistry.AutoServiceRegistrationAutoConfiguration类
+在该类里面有个接口那就是AutoServiceRegistration这个接口，eureka和nacos的注册中心全部都实现于该接口。nacos的NacosAutoServiceRegistration类就实现了该接口。这里面有个register方法，就是做方法注册调用的。
+
+在spring-cloud-starter-alibaba-nacos-discovery里面的resources目录下的META-INF包下的spring包com.alibaba.cloud.nacos.registry.NacosServiceRegistryAutoConfiguration类。
+@AutoConfigureAfter({ AutoServiceRegistrationConfiguration.class,AutoServiceRegistrationAutoConfiguration.class,NacosDiscoveryAutoConfiguration.class })该注解就是为了整合上面的用的。
+NacosAutoServiceRegistration这个类是继承于AbstractAutoServiceRegistration抽象类，AbstractAutoServiceRegistration又实现于ApplicationListener接口，这个类就是ApplicationListener进行回调的，WebServerInitializedEvent这个一启动马上就会被加载。
+
+向server发送注册请求：
+类在NacosServiceRegistry这里，里面有个register方法就是注册。
+
+client获取所有服务：
+NacosDiscoveryClientConfiguration nacosclient的搜索服务的配置类在该类注册了DiscoveryClient，该是Springcloud提供的规范，nacos进行实现。NacosDiscoveryClient就是该接口的实现，该类里面有个getServices方法，可以获取到所有的服务。
+DiscoveryClientHealthIndicator是nacos封装的一个类借助于springcloud的DiscoveryHealthIndicator接口，在health方法内获取到了getServices方法，该方法是获取client所有的服务。
+
+getServices方法跟踪，该方法从NacosNamingService里面调用，调用的是getServicesOfServer方法。通过NamingProxy进行调用，调用里面的getServiceList方法。
+该方法的调用是在Springcloud里面的NacosServiceDiscovery类里面的getServices()方法。
+
+
+定时更新本地服务：nacos的更新本地服务和eureka不一样的地方，eureka每30秒更新一次到本地。其实30秒下载一次就是更新本地的注册表，实际上就是从client从server端获取然后放入到client本地。
+nacos的client更新是在NacosDiscoveryClientConfiguration类中的NacosWatch方法，里面又个start方法，start方法里面有subscribe方法，该方法存在于NamingService接口中，具体实现是NacosNamingService接口
+nacos的client更新分两种：第一种是更新所有的提供者信息，比如client是个一个提供者信息，那么它更新的注册表也是其他服务的提供者。第二种client获取要调用的服务的提供者，一旦调用的时候才会获取。
+RibbonclientConfiguration类里面的ribbonLoadBalancer方法里面返回的new实例ZoneAwareLoadBalancer，ZoneAwareLoadBalancer是继承自DynamicServerListLoadBalancer类，然后调用里面的restOfInit方法，然后继续在该方法里面调用updateListOfServers()方法然后这里就来到了NacosServerList类里面的getUpdatedListOfServers方法，然后这里又继续调用了getServers方法，里面这里就开始调用到了NamingServiceInstance里面的selectInstance方法
+
+
+nacos在启动时会开启三项任务：
+启动了一个定时任务：每60秒当前server会向其他nacos server发送一次本机注册表
+从其他nacos server获取到注册表中的所有instance最新状态并更新到本地注册表
+
+nacos启动spi机制加载：
+
+nacos的spi加载机制。 类在SpringApplicationRunListener，代码在这类的成员变量上。    Collection<NacosApplicationListener> nacosApplicationListeners = NacosServiceLoader.load(NacosApplicationListener.class);
+这个nacos的spi加载机制是在common包下。在nacos-common包下spi机制包下。nacos的spi机制其实是用的jdk本身的机制。通过spi机制加载的是该接口NacosApplicationListener，该接口加载的在nacos-core模块下的resources包目录下。该目录下META-INF/services/com.alibaba.nacos.core.listener.NacosApplicationListener在这里。
+
+注意： 临时实例nacos用的数据库是derby数据库，持久化实例用的是mysql等数据库
+nacos文件监听：
+这段代码会在file:///Users/xiahongyu/nacos-8748/logs/目录下会创建三个文件夹，文件夹名称就是下面数组中的名字。
+private void makeWorkDir() {
+    String[] dirNames = new String[] {"logs", "conf", "data"};
+    for (String dirName : dirNames) {
+        LOGGER.info("Nacos Log files: {}", Paths.get(EnvUtil.getNacosHome(), dirName));
+        try {
+            DiskUtils.forceMkdir(new File(Paths.get(EnvUtil.getNacosHome(), dirName).toUri()));
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+上面的方法是在NacosApplicationListener这个接口的通过spi机制加载的实现类的StartingApplicationListener的类，里面的environmentPrepared方法中。
+这里面有个很重要的方法就是loadPreProperties方法。该方法会执行一个方法叫做registerWatcher()
+registerWatcher();
+
+private void registerWatcher() throws NacosException {
+    该方法就是中内部类的回调机制。路径的返回地址是/Users/xiahongyu/nacos-8748/conf这个，然后执行这个registerWatcher方法。
+    这个目录就是被监听的，如果有变化的话，这里会执行。这个fileWatcher的实现就是对application.properties内容变化才会执行，意思就是说必须是包含这个application.properties文件名的才可以，其他的不做操作。
+    WatchFileCenter.registerWatcher(EnvUtil.getConfPath(), new FileWatcher() {
+        @Override
+        public void onChange(FileChangeEvent event) {
+            try {
+                Map<String, ?> tmp = EnvUtil.loadProperties(EnvUtil.getApplicationConfFileResource());
+                SOURCES.putAll(tmp);
+                NotifyCenter.publishEvent(ServerConfigChangeEvent.newEvent());
+            } catch (IOException ignore) {
+                LOGGER.warn("Failed to monitor file ", ignore);
+            }
+        }
+        
+        @Override 这个方法代表的就是感兴趣的。
+        public boolean interest(String context) {
+            return StringUtils.contains(context, "application.properties");
+        }
+    });
+}
+
+
+这个方法也是存在于StartingApplicationListener类中，这个方法是在nacos启动完毕以后就开始执行它了。把标记变量的starting改为false，表示已经启动完毕了，不是在启动中了。
+@Override
+public void started(ConfigurableApplicationContext context) {
+    starting = false;
+    // 关闭刚刚打印控制台一直打印Nacos is starting...的信息线程池。
+    closeExecutor();
+    // 给这个标记变量设置已经启动完毕。
+    ApplicationUtils.setStarted(true);
+    // 
+    judgeStorageMode(context.getEnvironment());
+}
+// 这里就是获取数据源，表明nacos是用临时实例还是持久实例。
+private void judgeStorageMode(ConfigurableEnvironment env) {
+    
+    // 通过环境变量获取数据源是什么外部数据源，用的mysql
+    String platform = this.getDatasourcePlatform(env);
+    // 默认是true，这里判断是DEFAULT_DATASOURCE_PLATFORM不等于来的数据源并且不等于（内嵌数据库）DERBY_DATABASE所以返回是true
+    boolean useExternalStorage = !DEFAULT_DATASOURCE_PLATFORM.equalsIgnoreCase(platform) && !DERBY_DATABASE.equalsIgnoreCase(platform);
+
+    if (!useExternalStorage) {// 然后这里执行操作。true，表明nacos这里的集群不用内嵌数据库
+        boolean embeddedStorage = EnvUtil.getStandaloneMode() || Boolean.getBoolean("embeddedStorage");
+        // If the embedded data source storage is not turned on, it is automatically
+        // upgraded to the external data source storage, as before
+        if (!embeddedStorage) {
+            useExternalStorage = true;
+        }
+    }
+    这里打印启动成功，使用的是持久数据库存储，非临时或者内嵌数据库存储。
+    LOGGER.info("Nacos started successfully in {} mode. use {} storage",
+            System.getProperty(MODE_PROPERTY_KEY_STAND_MODE),
+            useExternalStorage ? DATASOURCE_MODE_EXTERNAL : DATASOURCE_MODE_EMBEDDED);
+}
+    
+
+nacos的文件监听，在WatchFileCenter，内部做了成员变量初始化，默认是16，内部的根据上面的registerWatcher方法就是该类会开启一个线程池，然后执行它的事件监听。
+
+
+
+nacos集群启动入口分析：
+单机模式，配置 JVM 虚拟机参数 -Dnacos.standalone=true 即可触发单机寻址。
+
+日志打印Nacos-related cluster resource initialization
+该日志打印在ServerMemberManager类里面。在初始化的时候就会执行该打印日志。执行init方法。该类是个集群节点管理器。
+集群是用一个serverList类管理，该数据结构是个跳表的hashmap，它内部的value是个member，member是集群中每个节点的具体对象。member里面包含了ip地址，port端口，节点状态等信息。
+集群中的节点状态：    
+/**
+ * Node is starting.
+   节点正在启动中
+ */
+STARTING,
+
+/**
+ * Node is up and ready for request.
+ 节点已经启动完毕，接受请求。
+ */
+UP,
+
+/**
+ * Node may Crash.
+ 节点宕机了
+ */
+SUSPICIOUS,
+
+/**
+ * Node is out of service, something abnormal happened.
+ 节点不可用服务已经宕机
+ */
+DOWN,
+
+/**
+ * The Node is isolated.
+ 网络分区，机器出现不可用等信息。
+ */
+ISOLATION,
+
+9848 1000 客户端grpc请求服务端端口，用于客户端向服务端发起连接和请求。
+9849 1001 服务端grpc请求服务端端口，用于服务器之间的数据同步。
+7848 -1000 jraft请求服务端端口，用于处理服务端的raft相关请求。
+搞nacos集群是以创建cluster文件来搞的，管理它的类是FileConfigMemberLookup
+
+如果nacos节点非常多的话，每次都得需要更新文件会不会很麻烦性能很差？更新配置文件每个节点都要更新。要更新多次。而且运维也不方便。
+这个时候提出一个地址服务器的概念：集群里面有多少台机器全部维护到AddressServerMemberLookup这个类里面。所有的节点在启动的时候去请求地址服务器去来拉取最新的信息。
+地址服务器的寻址模式：AddressServerMemberLookup
+真正核心的放在这个类里面的run方法里面。
+在启动的时候会调用全局线程池然后执行开启AddressServerSyncTask，这里是执行该任务。
+https://blog.csdn.net/weixin_42195284/article/details/128425724 如果以寻址模式构建集群的话参考这个地址里面的内容。是以http的方式操作的
+
+
+nacos监听端口号分析： 
+日志是GrpcCluster Rpc server started at port 9849 
+该端口号在nacos默认的端口号上加了1001 (8848)
+集群间的通信的端口号 该类是GrpcClusterServer
+
+日志是GrpcSdkServer Rpc server started at port 9848
+该端口号在nacos默认的端口号上加了1000（8848）
+client和server之间通信的端口号 该类是GrpcSdkServer
+
+他们的父类是BaseRpcServer抽象类，里面有个普通方法是start()方法。利用的是spring的@PostConstruct的方式在容器里面启动的。它的子类是BaseGrpcServer抽象类，然后这个类的子类是GrpcClusterServer和GrpcSdkServer
+nacos源码在grpc用到了单向和双向
+上面的这个源码其实就是GrpcSdkServer这个。启动的时候就是注册了两个请求接收器。
+一个是普通请求： grpcCommonRequestAcceptor.request
+一个是双向流请求：grpcBiStreamRequestAcceptor.requestBiStream
+也有GrpcCluster的。
+
+
+事件发布：
+在这个类里面ServerMemberManager，然后调用的NotifyCenter类的registerToPublisher方法或者registerSubscriber方法。
+
+nacos服务发现模型和配置加载顺序：
+namespace ：包含了group组， group组里面包含了service和dataId。
+服务又可以拆分很多集群，然后集群下又有很多实例
+NamingService naming = NamingFactory.createNamingService(properties);
+
+naming.registerInstance("nacos.test.3", "11.11.11.11", 8888, "TEST1");
+这两行代码就是实例注册，client。
+
+这里会利用nacos的namingservice工厂的方式创建NacosNamingService对象。
+
+NacosClientProperties nacos的配置项。用户传入的属性，命令行参数与环境变量。
+
+具体注册的时候是在这个类里面com.alibaba.nacos.client.naming.NacosNamingService （客户端的注册）
+
+
+nacos配置加载优先级别的源码分析：
+NacosClientProperties是个接口，对应的实现类是SearchableProperties，这里面存储了三个属性分别是：
+JVM_ARGS_PROPERTY_SOURCE、SYSTEM_ENV_PROPERTY_SOURCE、还有另一个是DEFAULT_SETTING_PROPERTY_SOURCE，我研究的版本是2.3.2该属性已经不存在。视频中的研究的是2.2.0。
+
+
+nacos服务本地缓存文件：
+ServiceInfoHolder在这个类里面的初始化操作里面。该目录缓存其实是服务实例的目录。该目录其实是用于nacos如果发生宕机还需要保持nacos可用的情况下做的一种本地磁盘缓存机制。但是得需要用户开启该功能。
+
+nacos的故障转移Failover：
+这里会创建一个文件夹在上面本地缓存的基础上创建，创建名为failover的文件夹，该文件夹的内容和上面缓存到磁盘的文件夹内容是一样的，只是做了个备份。这里还初始化了一个线程池，在这个FailoverReactor类里面，初始化的时候就已经创建了线程池，线程池的名称为com.alibaba.nacos.naming.failover
+
+nacos的服务管理器
+NamingClientProxyDelegate 客户端和server端建立连接的类。
+
+nacos的客户端的创建：
+客户端的创建是个接口RpcClient这个接口，利用工厂设计模式的方式进行创建。
+NamingGrpcClientProxy在这个类里面创建的。它的实现类是GrpcSdkClient类。该实现类继承自GrpcClient抽象类，然后GrpcClient这个抽象接口又继承了RpcClient的抽象类。
+一个客户端只会创建一个实例。完了随机挑选server端进行连接。     
+
+GrpcRequestAcceptor这个是服务端处理请求的类，方法是request
+
+服务端建立连接的过程分析：
+服务端的BaseGrpcServer类，这里是建立连接过程。
+
+nacos服务端的连接管理器：
+connectionManager
+GrpcBiStreamRequestAcceptor处理双向通道请求的grpc的类，里面的方法是requestBiStream
+
+nacos客户端断线重连的4种场景分析：
+客户端断线以后会跟服务端进行重新连接，断开执行的方法是GrpcClient类里面的bindRequestStream方法，然后里面的onError方法。
+哪些场景下会进行重连。
+1、网络连接断开，第一个是断开执行的方法是GrpcClient类里面的bindRequestStream方法，然后里面的onError方法。onRequestFail这个参数是用来区分网络断开或者客户端发送请求失败的区分。true代办是客户端发送请求失败的操作。
+2、客户端发送请求失败。第二个是     switchServerAsyncOnRequestFail();这个方法，是在RpcClient这个类执行的方法。这里并未有在其他类有进行调用。
+3、每隔5秒，健康检查的请求，如果检查不到响应，也会发送重连请求。第三个是在RpcClient这类里面的start()方法里面，第二个线程池调用就是每5秒检查的请求。clientEventExecutor.submit(() 
+4、服务端会主动发送重连请求。服务端请求客户端推过来的是个连接重制的请求，也会切换服务器。场景需求：比如客户端的大部分机器都连接了一个服务端，一个服务端处理不过来这些请求，服务端就会给客户端发送一个命令信息，让一些客户端去切换下其他服务端，来减轻自己的压力。
+
+
+服务端断开连接的场景分析和清空上下文：清空资源
+
+客户端如何发送服务注册请求和服务端处理请求过程分析：
+// 第一个参数是服务名称，第二参数是ip地址，第三个参数是端口号，第四个参数是集群名称
+naming.registerInstance("nacos.test.3", "11.11.11.11", 8888, "TEST1");
+System.out.println("[Instances after register]  " + naming.getAllInstances("nacos.test.3", Lists.newArrayList("TEST1")));
+该方法在NacosNamingService类的registerInstance方法。
+服务端处理请求
+GrpcRequestAcceptor类里面的request方法
+
+服务端如何处理注册请求：InstanceRequestHandler这个类里面的handle方法
+ServiceManager 该类是管理客户端服务的类，里面有两个map。
+
+
+nacos一致性协议介绍以及distro协议的场景分析：
+distro是nacos自研的一款最终一致性协议，是面向临时实例设计的一种分布式协议，保证了某些nacos节点在宕机的时候，整个临时实例处理系统依旧可以正常工作。
+
+nacos每个节点都是平等的都可以处理写请求，同时把新数据同步到其他节点。
+每个节点只负责部分数据，定时发送自己负责数据的校验值到其他节点来保持数据一致性。
+每个节点独立处理读请求，及时从本地发出响应。
+
+新加入的nacos节点会利用distro协议进行全量拉取。具体操作是轮询所有的Distro节点，通过向其他的机器发送请求拉取全量数据。
+在全量拉取操作完成之后，nacos的每台机器上都维护了当前的所有注册上来的非持久化实例数据。
+数据校验在nacos集群启动后，各个机器之间会定期的发送心跳。数据校验是以元数据的方式校验，校验各个机器中数据如果不一致也会进行全量拉取。
+
+distro协议组件分析
+DistroClientDataProcessor这个类里面。syncToAllServer这个方法，同步所有server的数据
+DistroProtocol协议处理
+
+DistroClientComponentRegistry客户端注册的一些需要的组件。方法是 doRegister()，利用的是spring的初始化加载@PostConstruct，执行这个方法的时候就会加载DistroTaskEngineHolder这个类。
+
+distro任务的延时发送以及同步数据的创建：
+DistroTaskEngineHolder
+上面的类一旦被加载以后分别会创建两个对象一个是DistroDelayTaskExecuteEngine delayTaskExecuteEngine；以及DistroExecuteTaskExecuteEngine executeWorkersManager。
+这两个属性创建了以后就会将线程池创建。只有NacosDelayTaskExecuteEngine这个对象才有线程池，另外一个对象是没有的。
+processingExecutor = ExecutorFactory.newSingleScheduledExecutorService(new NameThreadFactory(name));
+processingExecutor.scheduleWithFixedDelay(new ProcessRunnable(), processInterval, processInterval, TimeUnit.MILLISECONDS);
+这里面还有个run的方法
+private class ProcessRunnable implements Runnable {
+    
+    @Override
+    public void run() {
+        try {
+            processTasks();
+        } catch (Throwable e) {
+            getEngineLog().error(e.toString(), e);
+        }
+    }
+}
+
+
+nacos集群之间的网络连接的建立：
+
+ClusterRpcClientProxy该类就是nacos集群之间建立连接的类，下面的refresh方法就是建立的方法，
+@PostConstruct
+public void init() {
+    try {
+        NotifyCenter.registerSubscriber(this);
+        List<Member> members = serverMemberManager.allMembersWithoutSelf();
+        refresh(members);
+        Loggers.CLUSTER
+                .info("[ClusterRpcClientProxy] success to refresh cluster rpc client on start up,members ={} ",
+                        members);
+    } catch (NacosException e) {
+        Loggers.CLUSTER.warn("[ClusterRpcClientProxy] fail to refresh cluster rpc client,{} ", e.getMessage());
+    }
+    
+}
+
+
+distro数据处理：
+DistroDataRequestHandler这个类是具体处理的类。方法为handle
+
+distro协议的数据加载过程：
+DistroProtocol协议处理器
+
+distro协议的校验任务：
+DistroVerifyTimedTask
+
+
+nacos服务注册元数据的三种配置方式：
+InstanceRequestHandler
+
+元数据修改接口的类是InstanceController，包含名字带metadata的就是元数据信息。
+NamingMetadataManager这个类是元数据的管理器，处理元数据的信息。
+
+http协议下的临时服务实例的注册：
+实际上就是客户端实例注册到nacos服务器上，利用的是springmvc的方式操作的。
+一些restful风格的方法执行在nacos-naming模块下的com.alibaba.nacos.naming.controllers包 外层的是v1版本是nacos1.x版本的，v2是nacos2.x版本
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,456 @@
+<mxfile host="Electron" modified="2023-06-09T15:11:37.144Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.2.8 Chrome/112.0.5615.165 Electron/24.2.0 Safari/537.36" etag="Kz0jwEVQh9RFH9VZKRJg" version="21.2.8" type="device">
+  <diagram name="第 1 页" id="fMGvx72blQtZFVPbQF3y">
+    <mxGraphModel dx="2069" dy="792" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-1" target="sLpaeqtlHgUJzkFEVFXO-6" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;Spring Aop的启动流程如下&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="264" y="70" width="300" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-2" target="sLpaeqtlHgUJzkFEVFXO-4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-2" target="sLpaeqtlHgUJzkFEVFXO-9" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;spring通过@Import注解导入AspectJAutoProxyRegistrar类，然后在该类里面注入注解版的springaop所需要的bean对象定义，org.springframework.aop.config.internalAutoProxyCreator内部aop所需要的组件，刚刚的这个就是内部组件。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="71" y="430" width="686" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-4" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;实际上该类AspectJAutoProxyRegistrar是通过实现ImportBeanDefinitionRegistrar接口完成@Import导入的具体实现。该接口是spring为@Import注解预留的扩展接口，所有@Import注解标注的都会经过这个接口。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="-600" y="435" width="580" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-6" target="sLpaeqtlHgUJzkFEVFXO-2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-6" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;执行spring的ioc刷新十二大步的其中invokeBeanFactoryPostProcessors()方法，该方法主要操作就是定义aop的内部自动代理创建者对象&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="204" y="210" width="420" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-9" target="sLpaeqtlHgUJzkFEVFXO-11" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-9" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;把org.springframework.aop.config.internalAutoProxyCreator定义完Bean定义信息以后，执行springioc十二刷新大步的其中registerBeanPostProcessors方法，该方法主要是针对后置处理器缓存，方便后期调用，只不过internalAutoProxyCreator这个类在该方法处进行了对象创建，创建对象后初始化的工厂&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="79" y="660" width="670" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-11" target="sLpaeqtlHgUJzkFEVFXO-13" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-11" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;internalAutoProxyCreator该对象在目前还未创建，目前还在继续走流程，在initializeBean方法处调用了invokeAwareMethods方法，然后在invokeAwareMethods方法处调用了BeanBeanFactoryAware的接口，调用该接口的实现类AnnotationAwareAspectJAutoProxyCreator&lt;span style=&quot;background-color: initial;&quot;&gt;里面的setBeanFactory方法，setBeanFactory方法继续调用抽象父类的&lt;/span&gt;AbstractAdvisorAutoProxyCreator的initBeanFactory方法。调用完毕以后给AspectJAdvisorFactory接口赋值ReflectiveAspectJAdvisorFactory实现类对象。以及给BeanFactoryAspectJAdvisorsBuilder赋值BeanFactoryAspectJAdvisorsBuilderAdapter&lt;span style=&quot;background-color: initial;&quot;&gt;对象&lt;/span&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="19" y="920" width="790" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-13" target="sLpaeqtlHgUJzkFEVFXO-15" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-13" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来调用InstantiationAwareBeanPostProcessor接口的postProcessBeforeInstantiation方法，该方法里面会构建aop基础，实际上就是把标注@Aspect注解的类利用反射机制获取到类里面所有的跟aop相关的注解和方法，其中包含方法的返回值，参数，方法名称以及aop切面的表达式等功能。利用增强器把所有的aop需要的信息封装到增强器里面（每个通知方法就是增强器）。该方法就是构建基础后续为切面准备的信息，了解干嘛的就行，不用过多了解。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="124" y="1320" width="580" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-15" target="sLpaeqtlHgUJzkFEVFXO-17" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-15" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;上面的增强器和所有的spring内部组件加载完毕就开始执行spring的刷新十二大步finishBeanFactoryInitialization方法，循环遍历所有的bean未在缓存池创建的bean对象，按照abc英文字母顺序进行一个一个遍历创建对象。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="156" y="1690" width="516" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-17" target="sLpaeqtlHgUJzkFEVFXO-19" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-17" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;开始创建被SpringAop切面的类，demo里面用的是HelloService的sayHello方法&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="194" y="1930" width="440" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-23" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-19" target="sLpaeqtlHgUJzkFEVFXO-22" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-19" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;第一次aop的拦截是利用是接口InstantiationAwareBeanPostProcessor的&lt;span style=&quot;background-color: initial;&quot;&gt;postProcessBeforeInstantiation方法，该方法会遍历所有的后置处理器，&lt;/span&gt;AspectJAwareAdvisorAutoProxyCreator该类实现了上面的接口，然后对该方法进行了实现。该方法的具体实现是获取之前创建过的增强器，用于方法切面的增强器通知，查看是否有其他特殊类。没做什么事。缓存里面都有了，该接口其实啥都没干。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="57.75" y="2100" width="712.5" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-22" target="sLpaeqtlHgUJzkFEVFXO-24" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-22" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;HelloService初始化对象，创建无参数构造器&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="284" y="2440" width="260" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-24" target="sLpaeqtlHgUJzkFEVFXO-26" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-24" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;下面开始执行MergedBeanDefinitionPostProcessor接口的postProcessMergedBeanDefinition方法，该方法并没有任何aop的功能增强操作。所以直接跳过。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="124" y="2620" width="580" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-26" target="sLpaeqtlHgUJzkFEVFXO-28" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-26" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;下面开始执行的接口是InstantiationAwareBeanPostProcessor接口，方法是属性赋值是postProcessProperties，这里aop也没有做任何操作。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="144" y="2810" width="540" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-28" target="sLpaeqtlHgUJzkFEVFXO-30" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-28" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是bean的后置处理器BeanPostProcessor接口里面的postProcessBeforeInitialization方法。aop也在此工作，直接返回原生对象，aop在此处也没有做任何操作。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="101" y="3030" width="625" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="sLpaeqtlHgUJzkFEVFXO-30" target="jJzE1m_Lj728PkFOFxT2-1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sLpaeqtlHgUJzkFEVFXO-30" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行的是bean的后置处理器，BeanPostProcessor的postProcessAfterInitialization方法。&lt;br&gt;Aop在此处干活了，aop判断此对象如果有增强方法，有切面切入helloService对象。就开始创建helloService的代理对象。&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="86" y="3250" width="655" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="jJzE1m_Lj728PkFOFxT2-1" target="jJzE1m_Lj728PkFOFxT2-2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="jJzE1m_Lj728PkFOFxT2-1" target="jJzE1m_Lj728PkFOFxT2-5" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;下面执行的是BeanPostProcessor接口的postProcessAfterInitialization方法，该方法的主要内容跟上面操作一样，内容是：从之前在spring的刷新十二大步的registerBeanPostProcessors方法缓存好的增强器，增强器的内容就是把aop切面的前置通知、后置通知、返回通知、异常通知以及环绕通知缓存起来。然后等待后置处理器的postProcessAfterInitialization调用。这个方法调用的时候会利用aop的正则表达式去检查当前正在执行的bean是否符合aop切面的规则，增强器是否能应用到正在执行的对象上，如果否则直接跳过，是的话则执行，方法是一个判断canApply，把正在执行的bean里面所有的方法进行判断，看看增强器是否能切入这个对象。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="37" y="3480" width="754" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;一个增强器有一个通知，如果五个通知对应的就有五个增强器封装。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="-270" y="3575" width="200" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="jJzE1m_Lj728PkFOFxT2-5" target="jJzE1m_Lj728PkFOFxT2-17" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-5" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;在原来的增强器里面增加一个ExposeInvocationInterceptor拦截器，意思是占位置以及为后续的aop切面回调做准备。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="169" y="3900" width="490" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="jJzE1m_Lj728PkFOFxT2-9" target="jJzE1m_Lj728PkFOFxT2-12" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-9" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;接下来执行自己的BeanPostProcessor后置处理器接口的postProcessAfterInitialization方法&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="154" y="4570" width="520" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-11" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;以上操作流程只是启动流程，目前还未涉及到运行流程。运行流程看右边。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="204" y="4910" width="420" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="jJzE1m_Lj728PkFOFxT2-12" target="jJzE1m_Lj728PkFOFxT2-11" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-12" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;最终结束方法去看FactoryBean的执行流程。基本一样。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="239" y="4740" width="350" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="jJzE1m_Lj728PkFOFxT2-17" target="zbI-p7LAuu62Q9VScsWc-1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="jJzE1m_Lj728PkFOFxT2-17" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;将ExposeInvocationInterceptor和五个通知的增强器封装到Advisor数组当中，封装到数组当中以后利用cglib动态代理给helloService创建代理对象，把所有的增强器、拦截器、参数、方法名称等等一起存储到helloService代理对象里面。等待后期的运行调用。该动态代理是可以回调的。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="89" y="4110" width="650" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="zbI-p7LAuu62Q9VScsWc-1" target="jJzE1m_Lj728PkFOFxT2-9" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-1" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;在以上的流程启动时期，它就已经把一个拦截器和其他增强器变为具体的拦截器链存储到缓存中，但是这里并没有任何作用，不知道作者为啥多余操作这一步。这一步目前只在执行的时候有操作。可以看右边的执行流程。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="108.5" y="4350" width="611" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="zbI-p7LAuu62Q9VScsWc-5" target="zbI-p7LAuu62Q9VScsWc-6" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-5" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;SpringAop的运行流程，所谓运行流程就是所有ioc执行完毕，bean已经在map的缓存单例池创建完毕了，可以从map里面直接获取该bean。这种情况就是执行流程。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1160" y="60" width="640" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="zbI-p7LAuu62Q9VScsWc-6" target="zbI-p7LAuu62Q9VScsWc-8" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-6" value="&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;代码执行的逻辑HelloService bean = applicationContext.getBean(HelloService.class);&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 24px;&quot;&gt;&lt;font style=&quot;&quot;&gt;bean.sayHello(&quot;zhangsan&quot;);该sayHello执行的是代理方法，cglib的代理回调方法，并不是helloService的本身方法。执行的其实是cglib利用&lt;/font&gt;Enhancer对象创建的代理，里面会设置一个setCallback方法的传参，该参数为MethodInterceptor接口的子类，对于MethodInterceptor接口的intercept&lt;span style=&quot;background-color: initial;&quot;&gt;方法进行实现&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="955" y="250" width="1050" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="zbI-p7LAuu62Q9VScsWc-8" target="zbI-p7LAuu62Q9VScsWc-10" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-8" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;下面开始对springaop对helloService的代理类切面进行分析，实际上就是对intercept的方法进行实现。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1265" y="500" width="430" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="zbI-p7LAuu62Q9VScsWc-10" target="zbI-p7LAuu62Q9VScsWc-12" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-10" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;调用getInterceptorsAndDynamicInterceptionAdvice方法，把要被切面的类helloService的方法以及它的反射类传入进去。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1160" y="700" width="640" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="zbI-p7LAuu62Q9VScsWc-12" target="zbI-p7LAuu62Q9VScsWc-15" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-12" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;&lt;font style=&quot;&quot;&gt;下面要执行的方案是把拦截器和增强器全都转成对应的责任链模式的拦截器，该拦截器集合就是为后期对于helloService的sayHello方法进行切面的准备。&lt;br&gt;&lt;br&gt;该方法的逻辑就是把每个增强器遍历，分别顺序是：&lt;br&gt;第一个类是ExposeInvocationInterceptor，该类是暴露执行拦截器，占位操作。&lt;br&gt;&lt;br&gt;第二个类是前置通知，增强器类是InstantiationModelAwarePointcutAdvisor，通过适配器模式和装饰器模式类MethodBeforeAdviceInterceptor把前置通知类的AspectJMethodBeforeAdvice增强器包装起来。&lt;br&gt;&lt;br&gt;第三个类是后置通知，增强类是InstantiationModelAwarePointcutAdvisor，这里是原生的增强器AspectJAfterAdvice类，不通过任何方式包装。&lt;br&gt;&lt;br&gt;第四个类是返回通知，增强类是InstantiationModelAwarePointcutAdvisor，通过适配器模式和装饰器模式类AfterReturningAdviceInterceptor把返回通知类的AspectJAfterReturningAdvice增强器包装起来。&lt;br&gt;&lt;br&gt;第五个类是异常通知类，增强类是InstantiationModelAwarePointcutAdvisor类，这里是原生的AspectJAfterThrowingAdvice增强器类，不做任何包装。&lt;br&gt;以上会用一个List&amp;lt;Object&amp;gt;的&lt;/font&gt;interceptorList集合包装起来。然后放入缓存中，方便第二次执行时提高性能。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1030" y="880" width="900" height="630" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-19" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="zbI-p7LAuu62Q9VScsWc-15" target="zbI-p7LAuu62Q9VScsWc-18" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-15" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;&lt;font style=&quot;&quot;&gt;接下来会执行CglibMethodInvocation的proceed()的方法，该方法是调用aop切面责任链模式的开始。&lt;br&gt;helloService的代理对象、真实对象、增强器链、当前方法、使用的参数。CglibMethodInvocation类实现自&lt;/font&gt;MethodInterceptor接口&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="1135" y="1610" width="690" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-26" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="zbI-p7LAuu62Q9VScsWc-18" target="zbI-p7LAuu62Q9VScsWc-20" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-18" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;调用父类的super.proceed()&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="1930" y="1635" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="7eOgPz5I7Uah8HiTfWP1-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" parent="1" source="zbI-p7LAuu62Q9VScsWc-20" target="7eOgPz5I7Uah8HiTfWP1-10" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-20" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;通过CglibMethodInvocation的proceed()方法的super.proceed()方法直接进入到父类的ReflectiveMethodInvocation里面的proceed()方法，该方法的逻辑就是通过currentInterceptorIndex的索引位和拦截器链的长度-1，来判断是否要继续往下走链。索引位一旦和拦截器链的长度-1相等，那么这个链就结束了，开始回调后续的方法。右边是整个链路的流程图。&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="2350" y="1597.5" width="760" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="zbI-p7LAuu62Q9VScsWc-22" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;下面是aop开始切&lt;br&gt;方法责任链开始&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" parent="1" vertex="1">
+          <mxGeometry x="2130" y="1620" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="7eOgPz5I7Uah8HiTfWP1-10" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;ReflectiveMethodInvocation的子类是CglibMethodInvocation，链式切面调用就是从CglibMethodInvocation的proceed方法开始的，直接调用的父类super.proceed();&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="2500" y="1350" width="460" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-2" target="WYvi3ocCWqOWbegCkG0O-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-2" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;CglibMethodInvocation把所有信息封装在这里，HelloService代理类、真实对象、增强器链、当前方法、使用的参数&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="3350" y="1620" width="430" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-3" target="WYvi3ocCWqOWbegCkG0O-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-3" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;mi.proceed&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="3890" y="1645" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-6" value="索引-1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="3810" y="1645" width="60" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-8" target="WYvi3ocCWqOWbegCkG0O-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-8" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;ExposeInvocationInterceptor&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="4160" y="1640" width="330" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-10" value="索引+1，从-1到0" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="4040" y="1645" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-11" target="WYvi3ocCWqOWbegCkG0O-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-11" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;invoke(this)this对象就是刚刚new出啥都有的MethodInterceptor接口的实现类。&lt;br&gt;使用ThreadLocal保存mi，实现线程共享&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="4110" y="1810" width="430" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-20" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-15" target="WYvi3ocCWqOWbegCkG0O-18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-15" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;MethodBeforeAdviceInterceptor&lt;br&gt;前置通知拦截器&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="4665" y="1635" width="350" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-17" value="索引+1，从0到1" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="4540" y="1754" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-18" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;invoke(this);&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="4670" y="1840" width="340" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-21" target="WYvi3ocCWqOWbegCkG0O-26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-21" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;AspectJAfterAdvice后置通知增强器&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="5190" y="1632.5" width="230" height="72.5" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-23" value="索引+1，从1到2" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="5050" y="1754" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-26" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;invoke(this);&lt;br&gt;&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="5142.5" y="1860" width="325" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-34" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-30" target="WYvi3ocCWqOWbegCkG0O-33">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-30" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;AfterReturningAdviceInterceptor&lt;br&gt;返回通知拦截器&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="5669" y="1625" width="361" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-32" value="索引+1，从2到3" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="5540" y="1762.5" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-33" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;&lt;br&gt;invoke(this);&lt;br&gt;&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="5687" y="1850" width="325" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-35" target="WYvi3ocCWqOWbegCkG0O-38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-35" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;AspectJAfterThrowingAdvice&lt;br&gt;异常通知增强器&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="6260" y="1630" width="350" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-37" value="索引+1，从3到4" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="6110" y="1762.5" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-38" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;invoke(this);&lt;br&gt;&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="6272.5" y="1840" width="325" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-40" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-39" target="WYvi3ocCWqOWbegCkG0O-30">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-68" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fillColor=#e51400;strokeColor=#B20000;strokeWidth=2;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-39" target="WYvi3ocCWqOWbegCkG0O-41">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="5350" y="1850" />
+              <mxPoint x="5350" y="2035" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-70" value="执行后置通知方法" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="WYvi3ocCWqOWbegCkG0O-68">
+          <mxGeometry x="0.1494" y="-2" relative="1" as="geometry">
+            <mxPoint y="50" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-39" value="return mi.proceed();&lt;br&gt;继续往下，先别管下面" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="5400" y="1835" width="124" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-77" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fillColor=#e51400;strokeColor=#B20000;strokeWidth=2;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-41" target="WYvi3ocCWqOWbegCkG0O-72">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="5020" y="2040" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-78" value="正常方法返回链" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="WYvi3ocCWqOWbegCkG0O-77">
+          <mxGeometry x="0.0022" y="4" relative="1" as="geometry">
+            <mxPoint x="-2" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-41" value="finally invokeAdviceMethod&lt;br&gt;一定前面结束再来执行这个" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="5376" y="2010" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-76" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-42" target="WYvi3ocCWqOWbegCkG0O-72">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-42" value="advice.before&lt;br&gt;执行前置通知" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="4970" y="1810" width="100" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-43" target="WYvi3ocCWqOWbegCkG0O-35">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-60" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fillColor=#e51400;strokeColor=#B20000;strokeWidth=2;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-43" target="WYvi3ocCWqOWbegCkG0O-39">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="5500" y="1890" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="5990" y="1905" />
+              <mxPoint x="5500" y="1905" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-61" value="正常方法返回链" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="WYvi3ocCWqOWbegCkG0O-60">
+          <mxGeometry x="0.4226" y="-1" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-64" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.75;entryDx=0;entryDy=0;fillColor=#fa6800;strokeColor=#C73500;strokeWidth=2;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-43" target="WYvi3ocCWqOWbegCkG0O-45">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="6090" y="1855" />
+              <mxPoint x="6090" y="1980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-43" value="Object retVal = mi.proceed();&lt;br&gt;继续往下拿返回值&amp;nbsp;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="5910" y="1830" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-66" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fillColor=#e51400;strokeColor=#B20000;strokeWidth=2;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-45" target="WYvi3ocCWqOWbegCkG0O-39">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="5430" y="1980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-67" value="正常方法返回链" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="WYvi3ocCWqOWbegCkG0O-66">
+          <mxGeometry x="-0.1478" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <UserObject label="this.advice.afterReturning&lt;br&gt;执行返回通知" link="this.advice.afterReturning" id="WYvi3ocCWqOWbegCkG0O-45">
+          <mxCell style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+            <mxGeometry x="5910" y="1960" width="160" height="40" as="geometry" />
+          </mxCell>
+        </UserObject>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-50" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-47" target="WYvi3ocCWqOWbegCkG0O-49">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-51" value="索引+1，等于4" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="WYvi3ocCWqOWbegCkG0O-50">
+          <mxGeometry x="0.1704" y="-2" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-57" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.75;entryY=1;entryDx=0;entryDy=0;fillColor=#e51400;strokeColor=#B20000;strokeWidth=2;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-47" target="WYvi3ocCWqOWbegCkG0O-43">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="6600" y="1900" />
+              <mxPoint x="6030" y="1900" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-59" value="正常方法返回链" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="WYvi3ocCWqOWbegCkG0O-57">
+          <mxGeometry x="0.3659" y="3" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-47" value="return mi.proceed();&lt;br&gt;继续往下" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="6540" y="1815" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-85" value="异常返回链，返回通知被跳过了" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fillColor=#fa6800;strokeColor=#C73500;strokeWidth=2;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-48" target="WYvi3ocCWqOWbegCkG0O-41">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="6600" y="2120" />
+              <mxPoint x="5466" y="2120" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-48" value="invokeAdviceMethod&lt;br&gt;有异常执行这个方法，并且抛异常" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="6540" y="1970" width="120" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-53" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-49" target="WYvi3ocCWqOWbegCkG0O-52">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-49" value="&lt;font style=&quot;font-size: 24px;&quot;&gt;当前索引已经等于拦截器的总数量-1&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="6810" y="1632.5" width="260" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-55" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.75;entryY=1;entryDx=0;entryDy=0;fillColor=#e51400;strokeColor=#B20000;strokeWidth=2;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-52" target="WYvi3ocCWqOWbegCkG0O-47">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-58" value="正常方法返回链" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="WYvi3ocCWqOWbegCkG0O-55">
+          <mxGeometry x="0.0723" y="1" relative="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-84" value="异常方法返回链" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fillColor=#fa6800;strokeColor=#C73500;strokeWidth=2;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-52" target="WYvi3ocCWqOWbegCkG0O-48">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="6940" y="2050" />
+              <mxPoint x="6600" y="2050" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-52" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;invokeJoinPoint();&lt;br&gt;执行连接点。&lt;br&gt;真正代理的helloService的sayHello()方法&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="6845" y="1840" width="190" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-65" value="继续往下执行" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="6040" y="1910" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-74" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-72" target="WYvi3ocCWqOWbegCkG0O-21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="5110" y="1910" />
+              <mxPoint x="5110" y="1669" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-80" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.47;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;strokeWidth=2;fillColor=#e51400;strokeColor=#B20000;" edge="1" parent="1" source="WYvi3ocCWqOWbegCkG0O-72" target="WYvi3ocCWqOWbegCkG0O-11">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="5000" y="2070" />
+              <mxPoint x="4312" y="2070" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-81" value="返回链，结束清空ThreadLocal" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="WYvi3ocCWqOWbegCkG0O-80">
+          <mxGeometry x="0.0968" y="-3" relative="1" as="geometry">
+            <mxPoint x="54" y="3" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-72" value="return mi.proceed();&lt;br&gt;继续往下" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="4958" y="1885" width="124" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-82" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;正常流程：前置通知---&amp;gt;目标方法---&amp;gt;返回通知---&amp;gt;后置通知&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="4945" y="2160" width="490" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="WYvi3ocCWqOWbegCkG0O-83" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;异常流程：前置通知---&amp;gt;目标方法---&amp;gt;异常通知---&amp;gt;后置通知&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="4945" y="2240" width="490" height="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

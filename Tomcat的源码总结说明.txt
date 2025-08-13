@@ -1,0 +1,74 @@
+Tomcat源码的方式以server.xml的方式创建相关对象，tomcat的源码内包含了几个结构
+一个大的server包括所有的tomcat所运行的实例，
+server 下包含service，
+service下可以addConnector添加相关连接，连接就是如下：
+    <Connector port="8090" protocol="HTTP/1.1" connectionTimeout="20000"
+               maxThreads="1000" redirectPort="8443" minSpareThreads="100"
+               maxSpareThreads="500" acceptCount="700"/>
+service下可以setContainer，添加引擎，engine，引擎的xml如下：
+    <Engine name="Catalina" defaultHost="localhost"></Engine>
+接下来是引擎开始添加相关子组件：
+引擎下面可以添加多个Host类，可以表示为
+Engine
+List<Host> hosts;
+域名类Host可以添加多个Context上下文类，可以表示为
+Host
+List<Context> contexts;
+上下文类Context可以添加多个包装类wrapper，可以表示为
+Context
+List<Wrapper> wrappers;
+包装类Wrapper可以包含多个Servlet类，javaweb的servlet，可以表示为
+Wrapper
+Servlet servlets;  这里确定的是servlet是被wrapper封装的，StandardEngine.StandardHost.StandardContext.StandardWrapper,Servlet是通过valve来进行传递数据的，每个都有对应的Valve类，都有StandardEngineValve、StandardHostValve、StandardContextValve、StandardWrapperValve
+
+
+每个所包含下的实现类和接口对应的都是原本的类和实现的Standard...
+比如：
+Server接口的实现类是StandardServer
+Service的接口实现类是StandardService
+Engine的接口实现类是StandardEngine
+Host的接口实现类是StandardHost
+Context接口的实现类是StandardContext
+Wrapper的接口实现类是StandardWrapper
+
+这些类通过一个阀门Valve来进行传递数据，最开始的阀门是从引擎开始传递到Wrapper中
+阀门相关的实现类都有StandardEngineValve、StandardHostValve、StandardContextValve、StandardWrapperValve，按照顺序一步一步传递
+初始化时先会给对应的比如：
+Engine接口new对象的时候就会默认创建基础版的阀门，  pipeline.setBasic(new StandardEngineValve());
+Host的接口new对象的是pipeline.setBasic(new StandardHostValve());
+Context的接口new对象的是pipeline.setBasic(new StandardContextValve());
+Wrapper的接口new的对象是swValve=new StandardWrapperValve();  pipeline.setBasic(swValve);
+
+
+所有的包含接口的共同的父类是Lifecycle，该接口管理所有的以上包含关系的生命周期，该生命周期包含的属性有：
+init：
+方法是public void init() throws LifecycleException;
+属性是before_init、after_init
+start：
+方法是public void start() throws LifecycleException;
+属性是start、before_start、after_start
+stop
+方法是public void stop() throws LifecycleException;
+属性是before_stop、after_stop
+destory
+方法是public void destroy() throws LifecycleException;
+属性是after_destroy、before_destroy
+periodic 属于阶段型事件，表示到达那个阶段
+配置开始服务器和停止服务器configure_start、configure_stop
+
+该以上属性或者接口控制着tomcat服务器的所有生命周期的事件，该接口还提供了addLifecycleListener添加事件方法、findLifecycleListeners找到事件方法（返回的是数组）、removeLifecycleListener移除事件方法。
+以及该接口还存在tomcat服务器的执行事件状态
+
+
+Engine的接口实现类是StandardEngine
+Host的接口实现类是StandardHost
+Context接口的实现类是StandardContext
+Wrapper的接口实现类是StandardWrapper
+以上四个接口还实现了Container接口，Container接口还是LifeCycle的子接口
+Container接口包含了几个属性和方法如下：
+addChild、removeChild     addValve、removeValve
+主要是针对Container接口的实现类对象实现增加和删除，后面的是阀门操作。
+
+
+
+

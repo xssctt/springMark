@@ -1,0 +1,2542 @@
+Eureka源码的介绍：
+InstanceInfo：注册到EurekaServer的注册信息，一个InstanceInfo就是一个主机。
+该类用于保存一个微服务主机的信息，一个该类实例就代表一个微服务主机。该主机注册到Eureka server就是将其InstanceInfo写入到了Eureka注册表，且被其他server读取到的该server的信息也是这个InstanceInfo。
+// 记录当前InstanceInfo在server端被修改的时间戳
+private volatile Long lastUpdatedTimestamp;
+// 记录当前InstanceInfo在client端被修改的时间戳
+private volatile Long lastDirtyTimestamp;
+
+所为的Eureka续约就是，Eureka Client每隔30秒发送一次心跳到Eureka server，这就是续约。
+InstanceInfo：
+UP, //  表示可以对外提供服务的
+DOWN, // 系统内部出现问题，server与client的心跳出现了问题，不能对外提供服务，与下方区别是系统内部的问题非人为
+STARTING, // 服务启动过程中的状态。启动好了就变成了up
+OUT_OF_SERVICE, // 人为的关闭，和down一样不能对外提供服务
+UNKNOWN;
+// 以下状态表示为服务是否可用状态，服务是否可用都是以status的这个属性来确定的。
+private volatile InstanceStatus status = InstanceStatus.UP;
+// 以下状态在client提交注册请求或者续约的时候，需要在服务端从新计算上面的status的到底是什么，利用overriddenStatus来计算的。
+private volatile InstanceStatus overriddenStatus = InstanceStatus.UNKNOWN;
+
+
+Application：一个Application实例中保存了一个特定的微服务的所有提供者实例。意思是可以是一个server端的项目，也可以是一个client端的项目
+// 保存了当前name所指定的微服务名称的所有InstanceInfo
+private final Set<InstanceInfo> instances;
+
+private final AtomicReference<List<InstanceInfo>> shuffledInstances;
+// key为instanceId，value为instanceInfo
+private final Map<String, InstanceInfo> instancesMap;
+
+
+Applications: 该类封装了来自Eureka Server的所有注册信息，我们可以称其为客户端的注册表，该Applications是属于客户端的，服务端的不是这样表示的，是一个map。
+// key为微服务名称，value为Application
+private final Map<String, Application> appNameApplicationMap;
+
+// server端保存的client端的实例
+private final ConcurrentHashMap<String, Map<String, Lease<InstanceInfo>>>
+
+Jersey框架一款类似于springmvc的框架，实现了server与client端的通信。国内用的比较少。一个InstanceResource相当于一个Controller
+
+
+######  以下作为Eureka Client端的源码解析  ######
+client端的源码下手地方在EurekaClientAutoConfiguration类里面（它是EurekaClient端的启动配置类）
+方法是RefreshableEurekaClientConfiguration内部类里面的这个方法eurekaClient。（配合@RefreshScope注解刷新使用，配置文件更改值的时候有该注解可以免启动，系统会自己更新。）
+RefreshableEurekaClientConfiguration标注了个注解@ConditionalOnRefreshScope，表示有@RefreshScope注解
+与上面的内部类有个一样的EurekaClientConfiguration的类的方法就是eurekaClient。
+EurekaClientConfiguration标注了个@ConditionalOnMissingRefreshScope注解，表示没有@RefreshScope注解
+
+public DiscoveryClient(ApplicationInfoManager applicationInfoManager, final EurekaClientConfig config, TransportClientFactories transportClientFactories, AbstractDiscoveryClientOptionalArgs args, EndpointRandomizer randomizer) {
+    // Eureka牺牲了一致性，保证了可用性，所有的server全部挂了，client一样也可以对外提供服务，如何能获取到注册信息？本地有缓存。
+    // 这里的第四个参数是创建了个Provider对象，下面的get返回的是备份的注册中心BackupRegistry
+    this(applicationInfoManager, config, transportClientFactories, args, new Provider<BackupRegistry>() {
+        private volatile BackupRegistry backupRegistryInstance;
+        @Override
+        public synchronized BackupRegistry get() {
+            if (backupRegistryInstance == null) {
+                String backupRegistryClassName = config.getBackupRegistryImpl();
+                if (null != backupRegistryClassName) {
+                    try {
+                        backupRegistryInstance = (BackupRegistry) Class.forName(backupRegistryClassName).newInstance();
+                        logger.info("Enabled backup registry of type {}", backupRegistryInstance.getClass());
+                    } catch (InstantiationException e) {
+                        logger.error("Error instantiating BackupRegistry.", e);
+                    } catch (IllegalAccessException e) {
+                        logger.error("Error instantiating BackupRegistry.", e);
+                    } catch (ClassNotFoundException e) {
+                        logger.error("Error instantiating BackupRegistry.", e);
+                    }
+                }
+
+                if (backupRegistryInstance == null) {
+                    logger.warn("Using default backup registry implementation which does not do anything.");
+                    backupRegistryInstance = new NotImplementedRegistryImpl();
+                }
+            }
+
+            return backupRegistryInstance;
+        }
+    }, randomizer);
+}
+
+在DiscoveryClient类里面的构造器里面，以下代码是客户端获取服务端的注册表的代码逻辑。
+if (clientConfig.shouldFetchRegistry()) {// 这里在application.yml配置文件里面配置的fetch-registry: true属性，默认是true，client端不需要配置因为client端需要从服务器端获取注册表，server不需要配置，因为server本身就有。
+    try {
+        boolean primaryFetchRegistryResult = fetchRegistry(false);
+        // 获取成功就不记录日志，获取失败则记录个日志
+        if (!primaryFetchRegistryResult) {
+            logger.info("Initial registry fetch from primary servers failed");
+        }
+        boolean backupFetchRegistryResult = true;
+        // 从上述的代码备份注册表获取，先给个flag标识true。如果上述的primaryFetchRegistryResult返回false，就证明注册不成功，然后执行下面if代码，fetchRegistryFromBackup()会从本地或者远程获取注册表，如果获取不到返回false，则打印日志。
+        if (!primaryFetchRegistryResult && !fetchRegistryFromBackup()) {
+            backupFetchRegistryResult = false;
+            logger.info("Initial registry fetch from backup servers failed");
+        }
+        // 从主server获取失败，从本地备份注册表或者远程备份注册表都失败，最后一个判断是从配置文件配置的should-enforce-registration-at-init: true属性，默认为false，表示为必须强制注册，不然就抛异常。
+        if (!primaryFetchRegistryResult && !backupFetchRegistryResult && clientConfig.shouldEnforceFetchRegistryAtInit()) {
+            throw new IllegalStateException("Fetch registry error at startup. Initial fetch failed.");
+        }
+    } catch (Throwable th) {
+        logger.error("Fetch registry error at startup: {}", th.getMessage());
+        throw new IllegalStateException(th);
+    }
+}
+
+// client端从server端每30秒获取一次注册表，两种获取方式，一种全量一种增量
+private boolean fetchRegistry(boolean forceFullRegistryFetch) {
+    Stopwatch tracer = FETCH_REGISTRY_TIMER.start();
+
+    try {
+        // If the delta is disabled or if it is the first time, get all
+        // applications
+        Applications applications = getApplications();// 第一次获取不是null，只是没数据
+
+        if (clientConfig.shouldDisableDelta()// 是否允许增量获取，可以配置的在yml文件里面，属性是disable-delta: 默认是false
+                || (!Strings.isNullOrEmpty(clientConfig.getRegistryRefreshSingleVipAddress()))// 设置属性registry-refresh-single-vip-address:值，该值是字符串，如果该字符串不为空
+                || forceFullRegistryFetch// 是否强制全量获取，从上面传过来的，实际上上面传过来的是false
+                || (applications == null)// application是否等于null
+                || (applications.getRegisteredApplications().size() == 0)// 第一次获取的话是没有数据的，size等于0
+                || (applications.getVersion() == -1)) //Client application does not have latest library supporting delta
+        { // 以上判断有一个是true的话则都走if条件
+            logger.info("Disable delta property : {}", clientConfig.shouldDisableDelta());
+            logger.info("Single vip registry refresh property : {}", clientConfig.getRegistryRefreshSingleVipAddress());
+            logger.info("Force full registry fetch : {}", forceFullRegistryFetch);
+            logger.info("Application is null : {}", (applications == null));
+            logger.info("Registered Applications size is zero : {}",  
+                    (applications.getRegisteredApplications().size() == 0));
+            logger.info("Application version is -1: {}", (applications.getVersion() == -1));
+            getAndStoreFullRegistry();// 全量获取，全部获取，一般第一次是全量。除了第一次以后其他基本上都是增量形式。
+        } else {
+            getAndUpdateDelta(applications);// 增量获取，仅仅获取最近的一部分，发生变更的一部分信息。
+        }
+        applications.setAppsHashCode(applications.getReconcileHashCode());
+        logTotalInstances();
+    } catch (Throwable e) {
+        logger.info(PREFIX + "{} - was unable to refresh its cache! This periodic background refresh will be retried in {} seconds. status = {} stacktrace = {}",
+                appPathIdentifier, clientConfig.getRegistryFetchIntervalSeconds(), e.getMessage(), ExceptionUtils.getStackTrace(e));
+        return false;
+    } finally {
+        if (tracer != null) {
+            tracer.stop();
+        }
+    }
+
+    // Notify about cache refresh before updating the instance remote status
+    onCacheRefreshed();
+
+    // Update remote status based on refreshed data held in the cache
+    updateInstanceRemoteStatus();
+
+    // registry was fetched successfully, so return true
+    return true;
+}
+
+
+private void getAndStoreFullRegistry() throws Throwable {
+    long currentUpdateGeneration = fetchRegistryGeneration.get();
+
+    logger.info("Getting all instance registry info from the eureka server");
+
+    Applications apps = null;// 可以设置registry-refresh-single-vip-address属性，server无论是单个还是集群都属于集群，client连接server的时候，会随机连接server端，该vip是指定某个server端。该vip配置好了以后就不会在连除了vip以外的配置
+    EurekaHttpResponse<Applications> httpResponse = clientConfig.getRegistryRefreshSingleVipAddress() == null
+            ? eurekaTransport.queryClient.getApplications(remoteRegionsRef.get())// 一般会走这里，因为配置文件的vip并未配置，然后该getApplications就会直接调用jersey框架的代码了，提交该请求方法就是客户端提交给服务端。
+            : eurekaTransport.queryClient.getVip(clientConfig.getRegistryRefreshSingleVipAddress(), remoteRegionsRef.get());
+    if (httpResponse.getStatusCode() == Status.OK.getStatusCode()) {
+        apps = httpResponse.getEntity();
+    }
+    logger.info("The response status is {}", httpResponse.getStatusCode());
+
+    if (apps == null) {
+        logger.error("The application is null for some reason. Not storing this information");
+    } else if (fetchRegistryGeneration.compareAndSet(currentUpdateGeneration, currentUpdateGeneration + 1)) {
+        localRegionApps.set(this.filterAndShuffle(apps));
+        logger.debug("Got full registry with apps hashcode {}", apps.getAppsHashCode());
+    } else {
+        logger.warn("Not updating applications as another thread is updating it already");
+    }
+}
+
+
+private boolean fetchRegistryFromBackup() {
+    try {
+        @SuppressWarnings("deprecation")// 从本地获取备份的注册表
+        BackupRegistry backupRegistryInstance = newBackupRegistryInstance();
+        if (null == backupRegistryInstance) { // backward compatibility with the old protected method, in case it is being used.
+            backupRegistryInstance = backupRegistryProvider.get();
+        }
+
+        if (null != backupRegistryInstance) {
+            Applications apps = null;
+            if (isFetchingRemoteRegionRegistries()) {// 从远程获取备份的注册表
+                String remoteRegionsStr = remoteRegionsToFetch.get();
+                if (null != remoteRegionsStr) {
+                    apps = backupRegistryInstance.fetchRegistry(remoteRegionsStr.split(","));
+                }
+            } else {
+                apps = backupRegistryInstance.fetchRegistry();
+            }
+            if (apps != null) {
+                final Applications applications = this.filterAndShuffle(apps);
+                applications.setAppsHashCode(applications.getReconcileHashCode());
+                localRegionApps.set(applications);
+                logTotalInstances();
+                logger.info("Fetched registry successfully from the backup");
+                return true;
+            }
+        } else {
+            logger.warn("No backup registry instance defined & unable to find any discovery servers.");
+        }
+    } catch (Throwable e) {
+        logger.warn("Cannot fetch applications from apps although backup registry was specified", e);
+    }
+    return false;
+}
+
+
+// 以下该方法存在于AbstractJersey3EurekaHttpClient抽象类中，接口是EurekaHttpClient这里就是eureka的包调用。
+@Override
+public EurekaHttpResponse<Applications> getApplications(String... regions) {
+    return getApplicationsInternal("apps/", regions);
+}
+// 这里是客户端提交给服务端的具体实现，这里是client端获取server端的注册表的请求。 
+private EurekaHttpResponse<Applications> getApplicationsInternal(String urlPath, String[] regions) {
+    Response response = null;
+    try {
+        WebTarget webTarget = jerseyClient.target(serviceUrl).path(urlPath);// 定义客户端的url
+        if (regions != null && regions.length > 0) {// 判断传进来的regions是否有值
+            webTarget = webTarget.queryParam("regions", StringUtil.join(regions));// 将参数封装起来，封装到webTarget对象中
+        }
+        Builder requestBuilder = webTarget.request();// 构建请求建造器
+        addExtraProperties(requestBuilder);// 设置username和password属性，看看是否需要jersey的username和password
+        addExtraHeaders(requestBuilder);// 设置头的一些内容
+        response = requestBuilder.accept(MediaType.APPLICATION_JSON_TYPE).get();// 给request设置请求json，媒介协议是json，然后返回response
+
+        Applications applications = null;
+        if (response.getStatus() == Status.OK.getStatusCode() && response.hasEntity()) {// 判断是否正常返回，如果正常返回则赋值给服务器端的Applications
+            applications = response.readEntity(Applications.class);
+        }
+        // 然后封装成anEurekaHttpResponse对象返回
+        return anEurekaHttpResponse(response.getStatus(), applications).headers(headersOf(response)).build();
+    } finally {
+        if (logger.isDebugEnabled()) {// 打印日志
+            logger.debug("Jersey3 HTTP GET {}/{}; statusCode={}", serviceUrl, urlPath, response == null ? "N/A" : response.getStatus());
+        }
+        if (response != null) {// 关闭流
+            response.close();
+        }
+    }
+}
+
+
+
+// 客户端提交给服务端注册请求
+// 以下第一个判断可以配置在配置文件里面的属性是register-with-eureka: false，
+// 服务端配置为false，默认是true，因为客户端需要注册到服务端，然而服务端不用注册自己，所以设置为false。 
+// 以下第二个判断可以在配置文件中配置该属性should-enforce-registration-at-init: false，默认是false，该属性的意思是启动的时候是否强制性注册。
+if (clientConfig.shouldRegisterWithEureka() && clientConfig.shouldEnforceRegistrationAtInit()) {
+    try {
+        if (!register() ) {// 如果是强制性注册失败的话，这里会抛异常，将无法启动成功。如果注册失败的话，则下面定时任务无法开启。
+            throw new IllegalStateException("Registration error at startup. Invalid server response.");
+        }
+    } catch (Throwable th) {
+        logger.error("Registration error at startup: {}", th.getMessage());
+        throw new IllegalStateException(th);
+    }
+}
+// finally, init the schedule tasks (e.g. cluster resolvers, heartbeat, instanceInfo replicator, fetch
+initScheduledTasks();
+
+// 强制性注册可能会出现某种未知问题。instanceInfo是当前主机的信息
+boolean register() throws Throwable {
+    logger.info(PREFIX + "{}: registering service...", appPathIdentifier);
+    EurekaHttpResponse<Void> httpResponse;
+    try {// client注册到server端返回的响应
+        httpResponse = eurekaTransport.registrationClient.register(instanceInfo);
+    } catch (Exception e) {
+        logger.warn(PREFIX + "{} - registration failed {}", appPathIdentifier, e.getMessage(), e);
+        throw e;
+    }
+    if (logger.isInfoEnabled()) {// 打印响应日志
+        logger.info(PREFIX + "{} - registration status: {}", appPathIdentifier, httpResponse.getStatusCode());
+    }
+    // 返回是否成功注册。
+    return httpResponse.getStatusCode() == Status.NO_CONTENT.getStatusCode();
+}
+
+// 以下的代码逻辑总共完成三大逻辑，定时更新客户端的注册表，定时从client发送给server心跳续约（每次发送默认30秒），定时更新client信息给server端
+private void initScheduledTasks() {
+    // fetch-registry: true 判断配置文件里面是否为true，默认true
+    if (clientConfig.shouldFetchRegistry()) {
+        // 配置文件里面可以配置registry-fetch-interval-seconds: 30，默认为30秒，更新客户端从服务端下载更新注册表，默认间隔时间30秒
+        int registryFetchIntervalSeconds = clientConfig.getRegistryFetchIntervalSeconds();
+        // cache-refresh-executor-exponential-back-off-bound: 10，默认为10秒。异常重试时间的倍数，如果客户端没有从服务端更新到数据，那么这里就会30乘以10的倍数，具体说明在下方。
+        int expBackOffBound = clientConfig.getCacheRefreshExecutorExponentialBackOffBound();
+        // 下述方法主要的就是开启定时任务，定时更新客户端从服务端下载更新注册表，上面一个配置是间隔30秒。
+        cacheRefreshTask = new TimedSupervisorTask(
+                "cacheRefresh",
+                scheduler,
+                cacheRefreshExecutor,
+                registryFetchIntervalSeconds,
+                TimeUnit.SECONDS,
+                expBackOffBound,
+                new CacheRefreshThread()
+        );
+        // 定时任务执行
+        scheduler.schedule(
+                cacheRefreshTask,
+                registryFetchIntervalSeconds, TimeUnit.SECONDS);
+    }
+
+    // 
+    if (clientConfig.shouldRegisterWithEureka()) {
+        int renewalIntervalInSecs = instanceInfo.getLeaseInfo().getRenewalIntervalInSecs();
+        int expBackOffBound = clientConfig.getHeartbeatExecutorExponentialBackOffBound();
+        logger.info("Starting heartbeat executor: " + "renew interval is: {}", renewalIntervalInSecs);
+
+        // Heartbeat timer
+        heartbeatTask = new TimedSupervisorTask(
+                "heartbeat",
+                scheduler,
+                heartbeatExecutor,
+                renewalIntervalInSecs,
+                TimeUnit.SECONDS,
+                expBackOffBound,
+                new HeartbeatThread()
+        );
+        scheduler.schedule(
+                heartbeatTask,
+                renewalIntervalInSecs, TimeUnit.SECONDS);
+
+        // InstanceInfo replicator
+        instanceInfoReplicator = new InstanceInfoReplicator(
+                this,
+                instanceInfo,
+                clientConfig.getInstanceInfoReplicationIntervalSeconds(),
+                2); // burstSize
+
+        statusChangeListener = new ApplicationInfoManager.StatusChangeListener() {
+            @Override
+            public String getId() {
+                return "statusChangeListener";
+            }
+
+            @Override
+            public void notify(StatusChangeEvent statusChangeEvent) {
+                logger.info("Saw local status change event {}", statusChangeEvent);
+                instanceInfoReplicator.onDemandUpdate();
+            }
+        };
+
+        if (clientConfig.shouldOnDemandUpdateStatusChange()) {
+            applicationInfoManager.registerStatusChangeListener(statusChangeListener);
+        }
+
+        instanceInfoReplicator.start(clientConfig.getInitialInstanceInfoReplicationIntervalSeconds());
+    } else {
+        logger.info("Not registering with Eureka server per configuration");
+    }
+}
+
+// 客户端从服务端更新下载注册表多线程异步逻辑 
+@Override
+public void run() {
+    Future<?> future = null;
+    try {
+        future = executor.submit(task);
+        threadPoolLevelGauge.set((long) executor.getActiveCount());
+        future.get(timeoutMillis, TimeUnit.MILLISECONDS);  // block until done or timeout
+        delay.set(timeoutMillis);
+        threadPoolLevelGauge.set((long) executor.getActiveCount());
+        successCounter.increment();
+    } catch (TimeoutException e) {
+        logger.warn("task supervisor timed out", e);
+        timeoutCounter.increment();
+        // delay该属性就是配置文件里面配置的registry-fetch-interval-seconds: 30秒数，如果这里抛出异常就会使用Math.min(maxDelay, currentDelay * 2)该方法取出里面的值，该方法表明取出两个数字之间最小的值，每一次异常重试都会乘以2，直到乘以10的时候就会直接取maxDelay。该maxDelay也是配置的属性，只不过这里没有做乘除，只是上面乘好了 this.maxDelay = timeoutMillis * expBackOffBound;，
+        该expBackOffBound属性就是配置文件里面的cache-refresh-executor-exponential-back-off-bound: 10，默认为10秒。
+        long currentDelay = delay.get();
+        long newDelay = Math.min(maxDelay, currentDelay * 2);
+        delay.compareAndSet(currentDelay, newDelay);
+
+    } catch (RejectedExecutionException e) {
+        if (executor.isShutdown() || scheduler.isShutdown()) {
+            logger.warn("task supervisor shutting down, reject the task", e);
+        } else {
+            logger.warn("task supervisor rejected the task", e);
+        }
+
+        rejectedCounter.increment();
+    } catch (Throwable e) {
+        if (executor.isShutdown() || scheduler.isShutdown()) {
+            logger.warn("task supervisor shutting down, can't accept the task");
+        } else {
+            logger.warn("task supervisor threw an exception", e);
+        }
+
+        throwableCounter.increment();
+    } finally {
+        if (future != null) {// future正常执行完毕就是null，非正常执行出现异常，先利用该方法取消异步操作。
+            future.cancel(true);
+        }
+
+        if (!scheduler.isShutdown()) {// 如果定时器没有关闭，又开始从新执行。这里实现了一次又一次的执行。
+            scheduler.schedule(this, delay.get(), TimeUnit.MILLISECONDS);
+        }
+    }
+}
+// 以下方法就是上面定时任务更新的客户端从服务端更新的注册表逻辑
+class CacheRefreshThread implements Runnable {
+    public void run() {
+        refreshRegistry();
+    }
+}
+
+@VisibleForTesting
+void refreshRegistry() {
+    try {
+        // 配置远程region，这里是在yml文件里面配置的，从配置文件里面获取远程的region的配置信息
+        boolean isFetchingRemoteRegionRegistries = isFetchingRemoteRegionRegistries();
+
+        boolean remoteRegionsModified = false;
+        // This makes sure that a dynamic change to remote regions to fetch is honored.
+        // 获取远程region的字符串
+        String latestRemoteRegions = clientConfig.fetchRegistryForRemoteRegions();
+        if (null != latestRemoteRegions) {// 不为空
+            String currentRemoteRegions = remoteRegionsToFetch.get();
+            if (!latestRemoteRegions.equals(currentRemoteRegions)) {//  currentRemoteRegions以前读取过缓存的，latestRemoteRegions这个是配置文件里面配置的，是否一样，如果不一样。则走if。
+                // Both remoteRegionsToFetch and AzToRegionMapper.regionsToFetch need to be in sync
+                synchronized (instanceRegionChecker.getAzToRegionMapper()) {// 如果不一致，通过cas的方式，将配置文件里的与以前读取过的进行替换，将配置文件的替换成以前读过的熟悉。  
+                    if (remoteRegionsToFetch.compareAndSet(currentRemoteRegions, latestRemoteRegions)) {
+                        String[] remoteRegions = latestRemoteRegions.split(",");
+                        remoteRegionsRef.set(remoteRegions);
+                        instanceRegionChecker.getAzToRegionMapper().setRegionsToFetch(remoteRegions);
+                        remoteRegionsModified = true;
+                    } else {
+                        logger.info("Remote regions to fetch modified concurrently," +
+                                " ignoring change from {} to {}", currentRemoteRegions, latestRemoteRegions);
+                    }
+                }
+            } else {
+                // Just refresh mapping to reflect any DNS/Property change
+                // 如果是相通的，只是会做个刷新
+                instanceRegionChecker.getAzToRegionMapper().refreshMapping();
+            }
+        }
+
+        boolean success = fetchRegistry(remoteRegionsModified);
+        if (success) {
+            registrySize = localRegionApps.get().size();
+            lastSuccessfulRegistryFetchTimestamp = System.currentTimeMillis();
+        }
+
+        if (logger.isDebugEnabled()) {
+            StringBuilder allAppsHashCodes = new StringBuilder();
+            allAppsHashCodes.append("Local region apps hashcode: ");
+            allAppsHashCodes.append(localRegionApps.get().getAppsHashCode());
+            allAppsHashCodes.append(", is fetching remote regions? ");
+            allAppsHashCodes.append(isFetchingRemoteRegionRegistries);
+            for (Map.Entry<String, Applications> entry : remoteRegionVsApps.entrySet()) {
+                allAppsHashCodes.append(", Remote region: ");
+                allAppsHashCodes.append(entry.getKey());
+                allAppsHashCodes.append(" , apps hashcode: ");
+                allAppsHashCodes.append(entry.getValue().getAppsHashCode());
+            }
+            logger.debug("Completed cache refresh task for discovery. All Apps hash code is {} ",
+                    allAppsHashCodes);
+        }
+    } catch (Throwable e) {
+        logger.error("Cannot fetch registry from server", e);
+    }
+}
+
+// 增量获取客户端从服务端下载注册表
+private void getAndUpdateDelta(Applications applications) throws Throwable {
+    long currentUpdateGeneration = fetchRegistryGeneration.get();
+
+    Applications delta = null;// 发送增量请求
+    EurekaHttpResponse<Applications> httpResponse = eurekaTransport.queryClient.getDelta(remoteRegionsRef.get());
+    if (httpResponse.getStatusCode() == Status.OK.getStatusCode()) {
+        delta = httpResponse.getEntity();// 发生变更的具体值
+    }
+
+    if (delta == null) {// 如果增量为空，还是调用全量，这里不是服务端的注册表没有变化，只是服务端必须强制服务端以全量的方式获取。日志就说明了。
+        logger.warn("The server does not allow the delta revision to be applied because it is not safe.Hence got the full registry.");
+        getAndStoreFullRegistry();
+    } else if (fetchRegistryGeneration.compareAndSet(currentUpdateGeneration, currentUpdateGeneration + 1)) {// currentUpdateGeneration计数器每次+1
+        logger.debug("Got delta update with apps hashcode {}", delta.getAppsHashCode());
+        String reconcileHashCode = "";
+        if (fetchRegistryUpdateLock.tryLock()) {// 尝试加锁
+            try {
+                // 这里要将从Server获取到的所有变更信息更新到本地缓存。这些变
+                // 更信来自于两类Region：本地Region与远程Region。而本地缓存也
+                // 分为两类：缓存本地Region的applications与缓存所有远程Region的注册信息的map(key为远程Region，value为该远程Region的注册表)
+                updateDelta(delta);
+                // 通过applications的注册信息生成一个hashcode码。
+                reconcileHashCode = getReconcileHashCode(applications);
+            } finally {
+                fetchRegistryUpdateLock.unlock();// 解锁
+            }
+        } else {
+            logger.warn("Cannot acquire update lock, aborting getAndUpdateDelta");
+        }
+        // 第一个判断是对比增量后的Applications的hashcode和传进来的缓存Applications的hashcode是否一致，下面判断是不一致。
+        if (!reconcileHashCode.equals(delta.getAppsHashCode()) || clientConfig.shouldLogDeltaDiff()) {
+            // 如果不一致，数据丢了处理逻辑。处理方案是client到server端又提交了一次全量请求，然后返回的Applications再放到本地缓存。
+            reconcileAndLogDifference(delta, reconcileHashCode);  // this makes a remoteCall
+        }
+    } else {
+        logger.warn("Not updating application delta as another thread is updating it already");
+        logger.debug("Ignoring delta update with apps hashcode {}, as another thread is updating it already", delta.getAppsHashCode());
+    }
+}
+
+// 更新Applications。
+private void updateDelta(Applications delta) {
+    int deltaCount = 0;
+    // 遍历增量的applications
+    for (Application app : delta.getRegisteredApplications()) {
+        // 遍历applications里面的每一个Instances实例
+        for (InstanceInfo instance : app.getInstances()) {
+            // 获取本地的Applications
+            Applications applications = getApplications();
+            // 获取当前遍历的instance是哪个region
+            String instanceRegion = instanceRegionChecker.getInstanceRegion(instance);
+            // 如果这里判断是本地region的话，则直接走下面更新本地region。如果这里判断不是本地，那就是远程region，下面所有的都会更新远程region
+            if (!instanceRegionChecker.isLocalRegion(instanceRegion)) {// 判断是否是本地region，这里不是走if，如果这里是本地region那这段代码就不走了。
+                // 用于存放所有远程region的缓存，从该缓存中获取实例的region如获取不到走下面条件。
+                Applications remoteApps = remoteRegionVsApps.get(instanceRegion);
+                if (null == remoteApps) {// 如果没拿到
+                    remoteApps = new Applications();
+                    remoteRegionVsApps.put(instanceRegion, remoteApps);
+                }
+                // 然后将本地的region赋值给远程region
+                applications = remoteApps;
+            }
+
+            ++deltaCount;
+            // 以下更新Applications数据，均是服务端给的类型。
+            if (ActionType.ADDED.equals(instance.getActionType())) {// 如果是添加类型
+                // 先通过服务名称获取到Application
+                Application existingApp = applications.getRegisteredApplications(instance.getAppName());
+                if (existingApp == null) {// 获取的application为空，才会把遍历增量的application添加进去
+                    applications.addApplication(app);
+                }
+                logger.debug("Added instance {} to the existing apps in region {}", instance.getId(), instanceRegion);
+                // 然后通过该微服务名称将实例添加进去
+                applications.getRegisteredApplications(instance.getAppName()).addInstance(instance);
+            } else if (ActionType.MODIFIED.equals(instance.getActionType())) {// 如果是修改类型
+                Application existingApp = applications.getRegisteredApplications(instance.getAppName());
+                if (existingApp == null) {
+                    applications.addApplication(app);
+                }
+                logger.debug("Modified instance {} to the existing apps ", instance.getId());
+
+                applications.getRegisteredApplications(instance.getAppName()).addInstance(instance);
+
+            } else if (ActionType.DELETED.equals(instance.getActionType())) {// 如果是删除类型
+                // 先根据微服务名称获取
+                Application existingApp = applications.getRegisteredApplications(instance.getAppName());
+                if (existingApp != null) {// 如果不为空，将instance删除
+                    logger.debug("Deleted instance {} to the existing apps ", instance.getId());
+                    existingApp.removeInstance(instance);
+                    /*
+                     *  我们从应用程序中找到所有实例列表（实例状态的状态不仅是UP，还有其他状态）
+                     *  如果实例列表为空，我们将删除该应用程序
+                     */
+                    // 在从applications里面删除已经存在的application
+                    if (existingApp.getInstancesAsIsFromEureka().isEmpty()) {
+                        applications.removeApplication(existingApp);
+                    }
+                }
+            }
+        }
+    }
+    logger.debug("The total number of instances fetched by the delta processor : {}", deltaCount);
+
+    getApplications().setVersion(delta.getVersion());
+    getApplications().shuffleInstances(clientConfig.shouldFilterOnlyUpInstances());
+
+    for (Applications applications : remoteRegionVsApps.values()) {
+        applications.setVersion(delta.getVersion());
+        applications.shuffleInstances(clientConfig.shouldFilterOnlyUpInstances());
+    }
+}
+
+// 如果是新增的话，这里就无法删除，直接就新增了，如果是修改的话，则会先删除i，然后在新增i，这里的原因是i的ID是对的，但是它的值也许会有变化，所以才这么写。
+public void addInstance(InstanceInfo i) {
+    instancesMap.put(i.getId(), i);
+    synchronized (instances) {
+        instances.remove(i);
+        instances.add(i);
+        isDirty = true;
+    }
+}
+
+
+// 定时续约
+if (clientConfig.shouldRegisterWithEureka()) {
+    // 配置文件配置的心跳间隔时间默认30秒
+    int renewalIntervalInSecs = instanceInfo.getLeaseInfo().getRenewalIntervalInSecs();
+    // 
+    int expBackOffBound = clientConfig.getHeartbeatExecutorExponentialBackOffBound();
+    logger.info("Starting heartbeat executor: " + "renew interval is: {}", renewalIntervalInSecs);
+
+    // Heartbeat timer
+    heartbeatTask = new TimedSupervisorTask(
+            "heartbeat",
+            scheduler,
+            heartbeatExecutor,
+            renewalIntervalInSecs,
+            TimeUnit.SECONDS,
+            expBackOffBound,
+            new HeartbeatThread()
+    );
+    scheduler.schedule(
+            heartbeatTask,
+            renewalIntervalInSecs, TimeUnit.SECONDS);
+
+
+    
+    // 定时更新客户端信息
+    instanceInfoReplicator = new InstanceInfoReplicator(
+            this,
+            instanceInfo,
+            clientConfig.getInstanceInfoReplicationIntervalSeconds(),// 配置文件配置的秒数，检查配置文件是否更新，默认30秒更新一次
+            2); // burstSize
+
+    // 创建状态变更监听器
+    statusChangeListener = new ApplicationInfoManager.StatusChangeListener() {
+        @Override
+        public String getId() {
+            return "statusChangeListener";
+        }
+
+        @Override// 一旦yml文件发生数据变更，这里就会触发
+        public void notify(StatusChangeEvent statusChangeEvent) {
+            logger.info("Saw local status change event {}", statusChangeEvent);
+             // 按需更新
+            instanceInfoReplicator.onDemandUpdate();
+        }
+    };
+
+    if (clientConfig.shouldOnDemandUpdateStatusChange()) {// 这里是配置文件里面配置的，默认是true,on-demand-update-status-change:这个配置
+        applicationInfoManager.registerStatusChangeListener(statusChangeListener);
+    }
+
+    instanceInfoReplicator.start(clientConfig.getInitialInstanceInfoReplicationIntervalSeconds());
+} else {
+    logger.info("Not registering with Eureka server per configuration");
+}
+// 
+public boolean onDemandUpdate() {
+    if (rateLimiter.acquire(burstSize, allowedRatePerMinute)) {// 令牌桶限流器（2，最大值）这里是否超过，如果超过直接跳过。
+        if (!scheduler.isShutdown()) {// 调度任务是否有关闭，没有关闭
+            scheduler.submit(new Runnable() {
+                @Override
+                public void run() {
+                    logger.debug("Executing on-demand update of local InstanceInfo");
+                    // 这里的get取的是run方法的next参数
+                    Future latestPeriodic = scheduledPeriodicRef.get();
+                    if (latestPeriodic != null && !latestPeriodic.isDone()) {
+                     // 如果不为空并且该上一个任务还未完成
+                        logger.debug("Canceling the latest scheduled update, it will be rescheduled at the end of on demand update");
+                        // 取消最后更新的任务，然后从新开始执行
+                        latestPeriodic.cancel(false);
+                    }
+                    // 最终还是会回到InstanceInfoReplicator类里面的在下方的run方法
+                    InstanceInfoReplicator.this.run();
+                }
+            });
+            return true;
+        } else {
+            logger.warn("Ignoring onDemand update due to stopped scheduler");
+            return false;
+        }
+    } else {
+        logger.warn("Ignoring onDemand update due to rate limiter");
+        return false;
+    }
+}
+
+// 启动任务
+public void start(int initialDelayMs) {
+    if (started.compareAndSet(false, true)) { // started一开始是false
+        instanceInfo.setIsDirty();  // 设置isInstanceInfoDirty该属性为true，原本是false，然后记录lastDirtyTimestamp在客户端被修改的时间
+        Future next = scheduler.schedule(this, initialDelayMs, TimeUnit.SECONDS);// 启动任务
+        scheduledPeriodicRef.set(next);
+    }
+}
+
+// 该run方法是上述任务的开启
+public void run() {
+    try {
+        // 
+        discoveryClient.refreshInstanceInfo();
+        // 通过refreshInstanceInfo()方法执行完毕后这里的isInstanceInfoDirty就会变为true，这里变成true以后时间戳就会记录，lastDirtyTimestamp这个就是被记录的时间戳，所以这里不会为空，因为时间戳和设置isInstanceInfoDirty是同时进行的。
+        Long dirtyTimestamp = instanceInfo.isDirtyWithTime();
+        if (dirtyTimestamp != null) {// 如果instanceInfo.isDirtyWithTime()这个发生更新，dirtyTimestamp这个就不会是空。
+            // 这里会执行注册请求，yml文件如果被修改了，那么这里会提交注册请求，提交完注册请求后，最下面的会直接更新客户端的属性把isInstanceInfoDirty变为false
+            discoveryClient.register();
+            instanceInfo.unsetIsDirty(dirtyTimestamp);// 注册完毕后该    isInstanceInfoDirty = false;属性为false
+        }
+    } catch (Throwable t) {
+        logger.warn("There was a problem with the instance info replicator", t);
+    } finally {
+        // 这里跟上面一样，会不间断的执行，每次执行都会间隔时间
+        Future next = scheduler.schedule(this, replicationIntervalSeconds, TimeUnit.SECONDS);
+        scheduledPeriodicRef.set(next);
+    }
+}
+
+InstanceInfoReplicator(DiscoveryClient discoveryClient, InstanceInfo instanceInfo, int replicationIntervalSeconds, int burstSize) {
+    this.discoveryClient = discoveryClient;
+    this.instanceInfo = instanceInfo;
+    this.scheduler = Executors.newScheduledThreadPool(1,
+            new ThreadFactoryBuilder()
+                    .setNameFormat("DiscoveryClient-InstanceInfoReplicator-%d")
+                    .setDaemon(true)
+                    .build());
+
+    this.scheduledPeriodicRef = new AtomicReference<Future>();
+
+    this.started = new AtomicBoolean(false);
+    this.rateLimiter = new RateLimiter(TimeUnit.MINUTES);// 令牌桶限流算法
+    this.replicationIntervalSeconds = replicationIntervalSeconds;
+    this.burstSize = burstSize;
+
+    // 可以理解为60 / this.replicationIntervalSeconds * this.burstSize; // 默认值this.burstSize是2
+    this.allowedRatePerMinute = 60 * this.burstSize / this.replicationIntervalSeconds; // 这个值是在yml文件里面配置的 instance-info-replication-interval-seconds: 这个配置默认30秒。
+    logger.info("InstanceInfoReplicator onDemand update allowed rate per min is {}", allowedRatePerMinute);
+}
+
+private class HeartbeatThread implements Runnable {
+
+    public void run() {
+        if (renew()) {
+            // 续约成功记录当前时间戳
+            lastSuccessfulHeartbeatTimestamp = System.currentTimeMillis();
+        }
+    }
+}
+
+boolean renew() {
+  EurekaHttpResponse<InstanceInfo> httpResponse;
+    try {
+        // 发送续约请求
+        httpResponse = eurekaTransport.registrationClient.sendHeartBeat(instanceInfo.getAppName(), instanceInfo.getId(), instanceInfo, null);
+        logger.debug(PREFIX + "{} - Heartbeat status: {}", appPathIdentifier, httpResponse.getStatusCode());
+        if (httpResponse.getStatusCode() == Status.NOT_FOUND.getStatusCode()) {// 如果请求过去后返回的响应状态码是404走下面逻辑。
+            REREGISTER_COUNTER.increment();
+            logger.info(PREFIX + "{} - Re-registering apps/{}", appPathIdentifier, instanceInfo.getAppName());
+            long timestamp = instanceInfo.setIsDirtyWithTime();
+            boolean success = register();// 真正第一次注册是在这里注册的，先发送续约请求，如果续约请求返回的是404找不到则先注册。
+            if (success) {// 这里注册成功后，重新设置isInstanceInfoDirty为false
+                instanceInfo.unsetIsDirty(timestamp);
+            }
+            return success;
+        }
+        return httpResponse.getStatusCode() == Status.OK.getStatusCode();
+    } catch (Throwable e) {
+        logger.error(PREFIX + "{} - was unable to send heartbeat!", appPathIdentifier, e);
+        return false;
+    }
+}
+// 下面是利用jersey发送续约请求
+@Override
+public EurekaHttpResponse<InstanceInfo> sendHeartBeat(String appName, String id, InstanceInfo info, InstanceStatus overriddenStatus) {
+    String urlPath = "apps/" + appName + '/' + id;
+    Response response = null;
+    try {
+        WebTarget webResource = jerseyClient.target(serviceUrl)
+                .path(urlPath)// 获取路径
+                .queryParam("status", info.getStatus().toString()) // 获取客户端Instance的状态
+                .queryParam("lastDirtyTimestamp", info.getLastDirtyTimestamp().toString());// 在客户端修改的时间戳标记，在客户端修改的时候更新的时间戳发送给服务端
+        if (overriddenStatus != null) {
+            webResource = webResource.queryParam("overriddenstatus", overriddenStatus.name());
+        }
+        Builder requestBuilder = webResource.request();
+        addExtraProperties(requestBuilder);
+        addExtraHeaders(requestBuilder);
+        requestBuilder.accept(MediaType.APPLICATION_JSON_TYPE);
+        response = requestBuilder.put(Entity.entity("{}", MediaType.APPLICATION_JSON_TYPE)); // Jersey3 refuses to handle PUT with no body
+        EurekaHttpResponseBuilder<InstanceInfo> eurekaResponseBuilder = anEurekaHttpResponse(response.getStatus(), InstanceInfo.class).headers(headersOf(response));
+        if (response.hasEntity()) {
+            eurekaResponseBuilder.entity(response.readEntity(InstanceInfo.class));
+        }
+        return eurekaResponseBuilder.build();
+    } finally {
+        if (logger.isDebugEnabled()) {
+            logger.debug("Jersey3 HTTP PUT {}/{}; statusCode={}", serviceUrl, urlPath, response == null ? "N/A" : response.getStatus());
+        }
+        if (response != null) {
+            response.close();
+        }
+    }
+}
+
+
+所以总结三点：Client提交注册请求register()的情况下有三种：
+一：在应用程序启动时就可以进行register()注册，不过需要在配置文件里面配置，这里是强制注册
+二：在续约的时候，如果服务端响应过来的是404，则提交register()
+三：当client配置信息发生了变更，则client提交register()
+
+
+// 更新本地配置信息到server
+void refreshInstanceInfo() {
+    applicationInfoManager.refreshDataCenterInfoIfRequired();
+    applicationInfoManager.refreshLeaseInfoIfRequired();
+
+    InstanceStatus status;
+    try {
+        status = getHealthCheckHandler().getStatus(instanceInfo.getStatus());
+    } catch (Exception e) {
+        logger.warn("Exception from healthcheckHandler.getStatus, setting status to DOWN", e);
+        status = InstanceStatus.DOWN;
+    }
+
+    if (null != status) {
+        applicationInfoManager.setInstanceStatus(status);
+    }
+}
+
+
+// 重新获取主机名检查是否发生了变更，如果发生变更，整个DataCenterInfo（数据中心）将从新获取并且会传递给服务端下一次心跳。
+@JsonRootName("dataCenterInfo")
+@JsonTypeInfo(use = JsonTypeInfo.Id.CLASS, include = As.PROPERTY, property = "@class")
+@JsonTypeIdResolver(DataCenterTypeInfoResolver.class)
+public interface DataCenterInfo {
+    // 网飞、亚马逊、自己定义
+    enum Name {Netflix, Amazon, MyOwn}
+
+    Name getName();
+}
+
+public void refreshDataCenterInfoIfRequired() {
+    // 获取host地址
+    String existingAddress = instanceInfo.getHostName();
+
+    String existingSpotInstanceAction = null;
+    if (instanceInfo.getDataCenterInfo() instanceof AmazonInfo) {// 判断是否是亚马逊的数据中心
+        existingSpotInstanceAction = ((AmazonInfo) instanceInfo.getDataCenterInfo()).get(AmazonInfo.MetaDataKey.spotInstanceAction);
+    }
+
+    String newAddress;
+    if (config instanceof RefreshableInstanceConfig) {
+        // Refresh data center info, and return up to date address
+        newAddress = ((RefreshableInstanceConfig) config).resolveDefaultAddress(true);
+    } else {
+        newAddress = config.getHostName(true);
+    }
+    String newIp = config.getIpAddress();
+
+    if (newAddress != null && !newAddress.equals(existingAddress)) {// 就是旧的ip地址与新的ip地址是否一致，如果不一致的话，则走这里，会更新下面的InstanceInfo信息，更新该对象的信息无非就是将原有对象从新builder，然后设置hostName、新的ip以及将新的dataCenterInfo设置进去，以及在设置是否更新过数据（是）
+        logger.warn("The address changed from : {} => {}", existingAddress, newAddress);。
+        // 从配置文件获取的信息和本地保存的配置信息是否一致。不一样就更新
+        updateInstanceInfo(newAddress, newIp);
+    }
+
+    if (config.getDataCenterInfo() instanceof AmazonInfo) {// 判断是否是亚马逊的注册中心，下面的方法逻辑和上面一样。
+        String newSpotInstanceAction = ((AmazonInfo) config.getDataCenterInfo()).get(AmazonInfo.MetaDataKey.spotInstanceAction);
+        if (newSpotInstanceAction != null && !newSpotInstanceAction.equals(existingSpotInstanceAction)) {
+            logger.info(String.format("The spot instance termination action changed from: %s => %s",
+                    existingSpotInstanceAction,
+                    newSpotInstanceAction));
+            updateInstanceInfo(null , null );
+        }
+    }        
+}
+// 刷新续约信息
+public void refreshLeaseInfoIfRequired() {
+    // 获取续约信息，比如心跳的间隔时间等
+    LeaseInfo leaseInfo = instanceInfo.getLeaseInfo();
+    if (leaseInfo == null) {// 如果是空直接返回
+        return;
+    }
+instance:
+    // 多久不向server发送心跳就可以让server将其在注册表中删除了，默认90秒
+    lease-expiration-duration-in-seconds:
+    // 心跳间隔，默认30秒
+    lease-renewal-interval-in-seconds: 
+    // 以下两个属性对应的是上面的两个配置，
+    int currentLeaseDuration = config.getLeaseExpirationDurationInSeconds();
+    int currentLeaseRenewal = config.getLeaseRenewalIntervalInSeconds();
+    // 本地缓存的duration和配置文件不一样。或者本地缓存的心跳和配置文件的不一样
+    if (leaseInfo.getDurationInSecs() != currentLeaseDuration || leaseInfo.getRenewalIntervalInSecs() != currentLeaseRenewal) {
+        // 以配置文件为主构建续约信息对象，然后将该配置文件信息放入到instanceInfo对象里面。
+        LeaseInfo newLeaseInfo = LeaseInfo.Builder.newBuilder()
+                .setRenewalIntervalInSecs(currentLeaseRenewal)
+                .setDurationInSecs(currentLeaseDuration)
+                .build();
+        instanceInfo.setLeaseInfo(newLeaseInfo);
+        instanceInfo.setIsDirty();// 这里会设置isInstanceInfoDirty是true，原因是客户端修改了配置文件的值，服务端还未修改，同时还会记录一下时间戳。
+    }
+}
+
+
+服务离线操作： 服务离线，表示某服务不能对外提供服务了，服务离线原因有以下两种
+消费者，服务下架 http://localhost:8081/actuator/shutdown 无需请求体 post请求 没有返回。
+       查看客户端状态 http://localhost:8081/actuator/health
+       服务下线 http://localhost:8081/actuator/serviceregistry 请求体可以是两种
+{
+    "status":"OUT_OF_SERVICE"
+}
+{
+    "status":"UP"
+}
+
+提交上面的shutdown方法，以下的代码就会执行
+@PreDestroy
+@Override
+public synchronized void shutdown() {
+    if (isShutdown.compareAndSet(false, true)) {
+        logger.info("Shutting down DiscoveryClient ...");
+
+        if (statusChangeListener != null && applicationInfoManager != null) {// 去掉监听器
+            applicationInfoManager.unregisterStatusChangeListener(statusChangeListener.getId());
+        }
+
+        // 移除所有的定时任务
+        cancelScheduledTasks();
+
+        // If APPINFO was registered
+        if (applicationInfoManager != null // 管理器不为空
+                && clientConfig.shouldRegisterWithEureka()// 需要注册
+                && clientConfig.shouldUnregisterOnShutdown()) {// 取消注册
+            applicationInfoManager.setInstanceStatus(InstanceStatus.DOWN);// 设置instanceInfo状态是down
+            // 从服务端移除该客户端，也是发送请求
+            unregister();
+        }
+
+        if (eurekaTransport != null) {
+            eurekaTransport.shutdown();
+        }
+
+        heartbeatStalenessMonitor.shutdown();
+        registryStalenessMonitor.shutdown();
+
+        Monitors.unregisterObject(this);
+
+        logger.info("Completed shut down of DiscoveryClient");
+    }
+}
+private void cancelScheduledTasks() {
+    // 定时更新client到server端停止
+    if (instanceInfoReplicator != null) {
+        instanceInfoReplicator.stop();
+    }
+    // 定时更新心跳停止
+    if (heartbeatExecutor != null) {
+        heartbeatExecutor.shutdownNow();
+    }
+    // 定时更新客户端注册表停止
+    if (cacheRefreshExecutor != null) {
+        cacheRefreshExecutor.shutdownNow();
+    }
+    // 定时器
+    if (scheduler != null) {
+        scheduler.shutdownNow();
+    }
+    if (cacheRefreshTask != null) {
+        cacheRefreshTask.cancel();
+    }
+    if (heartbeatTask != null) {
+        heartbeatTask.cancel();
+    }
+}
+
+服务下线源码：
+在ServiceRegistryEndpoint类里面，这里用的是组合模式，这里注入了ServiceRegistry属性，然后在这里面定义了下面的setStatus方法，EurekaServiceRegistry类是实现了ServiceRegistry接口的setStatus方法。
+@WriteOperation
+public WebEndpointResponse<?> setStatus(String status) {
+    Assert.notNull(status, "status may not by null");
+
+    if (this.registration == null) {
+        return new WebEndpointResponse<>("no registration found", HttpStatus.NOT_FOUND.value());
+    }
+    // 发送修改状态请求
+    this.serviceRegistry.setStatus(this.registration, status);
+    return new WebEndpointResponse<>();
+}
+// 这里是对status服务下线的具体实现。
+@Override
+public void setStatus(EurekaRegistration registration, String status) {
+    InstanceInfo info = registration.getApplicationInfoManager().getInfo();
+
+    // TODO: howto deal with delete properly?
+    if ("CANCEL_OVERRIDE".equalsIgnoreCase(status)) {
+        registration.getEurekaClient().cancelOverrideStatus(info);
+        return;
+    }
+
+    // TODO: howto deal with status types across discovery systems?
+    InstanceInfo.InstanceStatus newStatus = InstanceInfo.InstanceStatus.toEnum(status);
+    registration.getEurekaClient().setStatus(newStatus, info);
+}
+如用户提交的是CANCEL_OVERRIDE，则client会通过Jersay向server提交一个DELETE请求，用在Server端将对应的InstanceInfo的overridenStatus修改为UNKNWON，即删除原来的overridenStatus的状态值。此时该Client发送的心跳server端是不接收的。Server会向该Client返回404。
+客户端发送请求，服务端要对客户端发送的请求进行处理。
+
+
+
+
+Eureka Server端的源码分析：
+@EnableEurekaServer注解里面有个@Import(EurekaServerMarkerConfiguration.class)操作，该操作就是一个标记操作，标记内部类的Marker类，主要是为了EurekaServerAutoConfiguration这个类标注的@ConditionalOnBean(EurekaServerMarkerConfiguration.Marker.class)这个注解，该注解的意思是该bean是否存在，如果存在的话则就会加载EurekaServerAutoConfiguration类。
+
+Eureka Server的实例创建就在EurekaServerAutoConfiguration该类中的peerAwareInstanceRegistry方法，该方法创建了个InstanceRegistry实例。
+@Bean
+public PeerAwareInstanceRegistry peerAwareInstanceRegistry(ServerCodecs serverCodecs,
+        EurekaServerHttpClientFactory eurekaServerHttpClientFactory) {
+    this.eurekaClient.getApplications(); // force initialization
+    return new InstanceRegistry(this.eurekaServerConfig, this.eurekaClientConfig, serverCodecs, this.eurekaClient,
+            eurekaServerHttpClientFactory,
+            this.instanceRegistryProperties.getExpectedNumberOfClientsSendingRenews(),
+            this.instanceRegistryProperties.getDefaultOpenForTrafficCount());
+}
+
+
+
+Server处理Client状态修改请求
+InstanceResource该InstanceResource就类似于一个Controller
+@PUT // 提交put请求
+@Path("status") // 路由类似于@RequestMapping("/status")
+// 这个状态更新是去改变instance status的状态，在InstanceStatus.UP或者InstanceStatus.OUT_OF_SERVICE之间去选择或者删除。其实就是会更改它的状态。
+public Response statusUpdate(
+        @QueryParam("value") String newStatus,// 提交新的状态
+        @HeaderParam(PeerEurekaNode.HEADER_REPLICATION) String isReplication,// 该属性表示为是否是server端之间的复制，这里的请求是改变状态并非是server端的复制。
+        @QueryParam("lastDirtyTimestamp") String lastDirtyTimestamp// 客户端最后修改的时间戳) {
+    try {
+        // 第一个是app.getName是微服务名称，id是instance的id
+        if (registry.getInstanceByAppAndId(app.getName(), id) == null) {// 通过instanceId和微服务名称在服务端的注册表里面找，如果没有这里就直接返回404
+            logger.warn("Instance not found: {}/{}", app.getName(), id);
+            return Response.status(Status.NOT_FOUND).build();
+        }
+        // 这里进行状态修改。
+        boolean isSuccess = registry.statusUpdate(app.getName(), id,
+                InstanceStatus.valueOf(newStatus), lastDirtyTimestamp,
+                "true".equals(isReplication));// 最后面的这个是false
+
+        if (isSuccess) {// 如果修改成功则返回成功
+            logger.info("Status updated: {} - {} - {}", app.getName(), id, newStatus);
+            return Response.ok().build();
+        } else {// 修改失败则返回失败，500
+            logger.warn("Unable to update status: {} - {} - {}", app.getName(), id, newStatus);
+            return Response.serverError().build();
+        }
+    } catch (Throwable e) {
+        // 如果出现异常也是返回500
+        logger.error("Error updating instance {} for status {}", id,
+                newStatus);
+        return Response.serverError().build();
+    }
+}
+// includeRemoteRegions该属性的意思是否包含远程region，这里调用过来给的是true
+@Override    
+public InstanceInfo getInstanceByAppAndId(String appName, String id, boolean includeRemoteRegions) {
+    // 这个是个双层map，key是微服务名称，value是内层map。value的内层map的key是InstanceId，value是续约包裹的InstanceInfo。其实该lease包裹的InstanceInfo就是客户端的InstanceInfo
+    // private final ConcurrentHashMap<String, Map<String, Lease<InstanceInfo>>> registry  = new ConcurrentHashMap<String, Map<String, Lease<InstanceInfo>>>();
+    // registry这个就是服务端的注册表，存在于AbstractInstanceRegistry抽象类中的上面的属性
+    // 先获取内层的map
+    Map<String, Lease<InstanceInfo>> leaseMap = registry.get(appName);
+    Lease<InstanceInfo> lease = null;
+    if (leaseMap != null) {// 如果内层map不为空，这里就直接获取客户端的InstanceInfo，一个InstanceInfo对应一个客户端，一个lease对应一个InstanceInfo，他们之间是一对一
+        lease = leaseMap.get(id);
+    }
+    // 如果客户端的InstanceInfo不为空， （isLeaseExpirationEnabled是否开启在配置文件操作 || lease.isExpired()是否过期）
+    if (lease != null && (!isLeaseExpirationEnabled() || !lease.isExpired())) {// 这个判断表示续约并未过期
+        return decorateInstanceInfo(lease);
+    } else if (includeRemoteRegions) {// 表示为客户端的instanceInfo为空，以及后面的条件过期了，includeRemoteRegions这个给的是true，表示是否包含远程region
+        // 遍历所有远程区域的注册中心
+        for (RemoteRegionRegistry remoteRegistry : this.regionNameVSRemoteRegistry.values()) {
+            // 通过微服务名称获取到它的Application，Application里面放的是appName所有的InstanceInfo信息
+            Application application = remoteRegistry.getApplication(appName);
+            if (application != null) {// 如果application不等于空
+                // 这里直接从Application里面取instanceInfo然后返回。
+                // 这里就是从远程region获取注册中心，只要是找到了就直接返回。无论是哪个region找到直接返回
+                return application.getByInstanceId(id);
+            }
+        }
+    }
+    return null;
+}   
+
+// 其实下面的方法就是对instanceInfo做了两个配置文件的属性变更，其他没什么太大变化。
+private InstanceInfo decorateInstanceInfo(Lease<InstanceInfo> lease) {
+    // 该holder其实就是InstanceInfo，客户端的信息
+    InstanceInfo info = lease.getHolder();
+
+    // client app settings
+    int renewalInterval = LeaseInfo.DEFAULT_LEASE_RENEWAL_INTERVAL;// 30秒配置文件里面的那个
+    int leaseDuration = LeaseInfo.DEFAULT_LEASE_DURATION;// 90秒
+
+    // TODO: clean this up
+    // 续约信息不等于空
+    if (info.getLeaseInfo() != null) {
+        renewalInterval = info.getLeaseInfo().getRenewalIntervalInSecs();// 将注册表里面的配置读取过来
+        leaseDuration = info.getLeaseInfo().getDurationInSecs();// 跟上面一样如此
+    }
+
+    // 从新将信息封装到InstanceInfo里面，
+    info.setLeaseInfo(LeaseInfo.Builder.newBuilder()
+            .setRegistrationTimestamp(lease.getRegistrationTimestamp())
+            .setRenewalTimestamp(lease.getLastRenewalTimestamp())
+            .setServiceUpTimestamp(lease.getServiceUpTimestamp())
+            .setRenewalIntervalInSecs(renewalInterval)
+            .setDurationInSecs(leaseDuration)
+            .setEvictionTimestamp(lease.getEvictionTimestamp()).build());
+
+    info.setIsCoordinatingDiscoveryServer();
+    return info;
+}
+
+@Override
+public boolean statusUpdate(String appName, String id,
+                            InstanceStatus newStatus, String lastDirtyTimestamp,
+                            boolean isReplication) {
+    read.lock();
+    try {
+        // EurekaMonitors计数
+        STATUS_UPDATE.increment(isReplication);
+        // 通过客户端的微服务名称获取客户端的InstanceInfo
+        Map<String, Lease<InstanceInfo>> gMap = registry.get(appName);
+        Lease<InstanceInfo> lease = null;// 判断不为空
+        if (gMap != null) {// 然后获取续约和InstanceInfo信息
+            lease = gMap.get(id);
+        }
+        if (lease == null) {// 如果该InstanceInfo为空直接返回false
+            return false;
+        } else {// 先调用续约方法lastUpdateTimestamp，给该时间戳记录一个时间，当前的时间
+            lease.renew();
+            // 然后通过holder获取到InstanceInfo
+            InstanceInfo info = lease.getHolder();
+            // Lease is always created with its instance info object.
+            // This log statement is provided as a safeguard, in case this invariant is violated.
+            if (info == null) {// 如果该InstanceInfo为空打印错误日志
+                logger.error("Found Lease without a holder for instance id {}", id);
+            }
+            // 该InstanceInfo不为空，并且修改的新状态和InstanceInfo里面的状态不一样
+            if ((info != null) && !(info.getStatus().equals(newStatus))) {
+                // Mark service as UP if needed
+                // 如果instanceinfo里面的up状态和新状态一样
+                if (InstanceStatus.UP.equals(newStatus)) {
+                    // 给serviceUpTimestamp设置时间戳
+                    lease.serviceUp();
+                }
+                // This is NAC overridden status
+                // overriddenInstanceStatusMap定义的该缓存数据，id为instanceId，newStatus为状态
+                overriddenInstanceStatusMap.put(id, newStatus);
+                // Set it for transfer of overridden status to replica on
+                // replica start up
+                // 给OverriddenStatus属性设置新状态
+                info.setOverriddenStatus(newStatus);
+                long replicaDirtyTimestamp = 0;
+                // 给setStatusWithoutDirty设置新状态
+                info.setStatusWithoutDirty(newStatus);
+                if (lastDirtyTimestamp != null) {// 该属性是客户端的最后一次修改的时间戳
+                    replicaDirtyTimestamp = Long.parseLong(lastDirtyTimestamp);
+                }
+                // If the replication's dirty timestamp is more than the existing one, just update
+                // it to the replica's.
+                // 给客户端的InstanceInfo从新赋值，赋值时间戳
+                if (replicaDirtyTimestamp > info.getLastDirtyTimestamp()) {
+                    info.setLastDirtyTimestamp(replicaDirtyTimestamp);
+                }
+                // 设置操作类型：更新
+                info.setActionType(ActionType.MODIFIED);
+                // 
+                recentlyChangedQueue.add(new RecentlyChangedItem(lease));
+                info.setLastUpdatedTimestamp();
+                invalidateCache(appName, info.getVIPAddress(), info.getSecureVipAddress());
+            }
+            return true;
+        }
+    } finally {
+        read.unlock();
+    }
+}
+
+// server间的复制，比如有三台server端，第一个会先复制给第二个，然后第二个会复制给第三个，按照顺序来的。
+private void replicateToPeers(Action action, String appName, String id,
+                              InstanceInfo info /* optional */,
+                              InstanceStatus newStatus /* optional */, boolean isReplication) {
+    Stopwatch tracer = action.getTimer().start();
+    try {
+        if (isReplication) {// 是否是server端之间的复制，因为请求是客户端发送过来的，所以不是复制，如果是server端发送过来的那就是复制，server端之间的复制无法就是让数据进行共享，然后实现异地双活以及多个注册中心集群调用。
+            numberOfReplicationsLastMin.increment();
+        }
+        // If it is a replication already, do not replicate again as this will create a poison replication
+        // 判断所有的eureka等于空，或者是否是server端之间的复制，如果这里返回一个那么就是true，直接返回，如果为空就证明server端只有自己一个人，不需要复制。
+        if (peerEurekaNodes == Collections.EMPTY_LIST || isReplication) {
+            return;
+        }
+        // 遍历所有的Eureka
+        for (final PeerEurekaNode node : peerEurekaNodes.getPeerEurekaNodes()) {
+            // If the url represents this host, do not replicate to yourself.
+            // 这里判断eureka是自己的话。结束当前循环
+            if (peerEurekaNodes.isThisMyUrl(node.getServiceUrl())) {
+                continue;
+            }
+            // 这里就是发送信息出去，给第二个server，以及第三个server
+            replicateInstanceActionsToPeers(action, appName, id, info, newStatus, node);
+        }
+    } finally {
+        tracer.stop();
+    }
+}
+以上方法都存在于PeerAwareInstanceRegistryImpl类中。
+private void replicateInstanceActionsToPeers(Action action, String appName,
+                                             String id, InstanceInfo info, InstanceStatus newStatus,
+                                             PeerEurekaNode node) {
+    try {
+        InstanceInfo infoFromRegistry;
+        CurrentRequestVersion.set(Version.V2);
+        switch (action) {// 操作类型
+            case Cancel:// 下架
+                node.cancel(appName, id);
+                break;
+            case Heartbeat:// 续约
+                InstanceStatus overriddenStatus = overriddenInstanceStatusMap.get(id);
+                infoFromRegistry = getInstanceByAppAndId(appName, id, false);
+                node.heartbeat(appName, id, infoFromRegistry, overriddenStatus, false);
+                break;
+            case Register:// 注册
+                node.register(info);
+                break;
+            case StatusUpdate:// 状态修改
+                infoFromRegistry = getInstanceByAppAndId(appName, id, false);
+                node.statusUpdate(appName, id, newStatus, infoFromRegistry);
+                break;
+            case DeleteStatusOverride:// 删除服务，从服务端删除客户端
+                infoFromRegistry = getInstanceByAppAndId(appName, id, false);
+                node.deleteStatusOverride(appName, id, infoFromRegistry);
+                break;
+        }
+    } catch (Throwable t) {
+        logger.error("Cannot replicate information to {} for action {}", node.getServiceUrl(), action.name(), t);
+    } finally {
+        CurrentRequestVersion.remove();
+    }
+}
+
+
+public void statusUpdate(final String appName, final String id,
+                         final InstanceStatus newStatus, final InstanceInfo info) {
+    // 过期时间，下面的任务必须在这个过期时间内执行完毕，否则就过期了，就是下面的new InstanceReplicationTask的对象任务                   
+    long expiryTime = System.currentTimeMillis() + maxProcessingDelayMs;
+    batchingDispatcher.process(
+            taskId("statusUpdate", appName, id),
+            new InstanceReplicationTask(targetHost, Action.StatusUpdate, info, null, false) {
+                @Override
+                public EurekaHttpResponse<Void> execute() {
+                    return replicationClient.statusUpdate(appName, id, newStatus, info);
+                }
+            },
+            expiryTime
+    );
+}
+
+服务离线操作： 服务离线，表示某服务不能对外提供服务了，服务离线原因有以下两种
+消费者，服务下架 http://localhost:8081/actuator/shutdown 无需请求体 post请求 没有返回。
+       查看客户端状态 http://localhost:8081/actuator/health
+       服务下线 http://localhost:8081/actuator/serviceregistry 请求体可以是两种
+{
+    "status":"OUT_OF_SERVICE"
+}
+{
+    "status":"UP"
+}
+// 处理客户端删除overridden状态请求，该方法存在于InstanceResource类里面
+@DELETE
+@Path("status")
+public Response deleteStatusUpdate(
+        @HeaderParam(PeerEurekaNode.HEADER_REPLICATION) String isReplication,
+        @QueryParam("value") String newStatusValue,
+        @QueryParam("lastDirtyTimestamp") String lastDirtyTimestamp) {
+    try {
+        if (registry.getInstanceByAppAndId(app.getName(), id) == null) {
+            logger.warn("Instance not found: {}/{}", app.getName(), id);
+            return Response.status(Status.NOT_FOUND).build();
+        }
+
+        // 找到该注册表中是否存在InstanceInfo，然后设置新的值，如果传进来的status为空，则返回它的UNKNOWN状态，否则返回InstanceStatus包装的状态，新的状态也有可能是UNKNOWN
+        InstanceStatus newStatus = newStatusValue == null ? InstanceStatus.UNKNOWN : InstanceStatus.valueOf(newStatusValue);
+        boolean isSuccess = registry.deleteStatusOverride(app.getName(), id,  newStatus, lastDirtyTimestamp, "true".equals(isReplication));
+        // 
+        if (isSuccess) {
+            logger.info("Status override removed: {} - {}", app.getName(), id);
+            return Response.ok().build();
+        } else {
+            logger.warn("Unable to remove status override: {} - {}", app.getName(), id);
+            return Response.serverError().build();
+        }
+    } catch (Throwable e) {
+        logger.error("Error removing instance's {} status override", id);
+        return Response.serverError().build();
+    }
+}
+该overridden状态请求其实和上面的更新逻辑差不多少，没有多大区别。
+以上方法都是上面客户端发送的请求，然后服务端来进行处理操作的。具体的请求都是以上面的服务下架修改状态等操作来搞的。
+server以上完成的任务：
+将client的overriddenStatus从overriddenInstanceStatusMap中删除
+修改注册表中该Client的status为UNKNOWN状态
+将本次修改写入到recentlyChangedQueue队列缓存中
+注意，这里的操作并未将该client从注册表里面删除
+
+
+
+处理客户端发送给服务器的续约请求，这里的代码处理的是服务器如何处理续约请求的。isFromReplicaNode这个属性就表明了是否是server端发送过来的请求，如果是false的话就是客户端发送过来的。
+@PUT
+public Response renewLease(
+        @HeaderParam(PeerEurekaNode.HEADER_REPLICATION) String isReplication,
+        @QueryParam("overriddenstatus") String overriddenStatus,
+        @QueryParam("status") String status,
+        @QueryParam("lastDirtyTimestamp") String lastDirtyTimestamp) {
+    boolean isFromReplicaNode = "true".equals(isReplication);
+    // 由于客户端执行的是先续约在注册，所以客户端第一次请求这个接口的时候返回的是false。
+    boolean isSuccess = registry.renew(app.getName(), id, isFromReplicaNode);
+
+    // Not found in the registry, immediately ask for a register
+    if (!isSuccess) {// 第一次请求进来会失败，这里直接返回404，表示续约失败，会先让客户端进行先注册。
+        logger.warn("Not Found (Renew): {} - {}", app.getName(), id);
+        return Response.status(Status.NOT_FOUND).build();
+    }
+    // Check if we need to sync based on dirty time stamp, the client
+    // instance might have changed some value
+    // 由于客户端的改变了某些值，同步到它对应的服务端，这里是否要同步多个服务端之间的数据，根据lastDirtyTimestamp从客户端传进来的时间来判断的。
+    Response response;
+    // 第一个判断不为空，传进来的lastDirtyTimestamp值，第二个是否需要server间的同步，这个是配置的，默认是true。
+    if (lastDirtyTimestamp != null && serverConfig.shouldSyncWhenTimestampDiffers()) {
+        // ，传过来的overriddenStatus不能为空，overriddenStatus不能是UNKNOWN，以及isFromReplicaNode是否是server端之间的复制。复制，验证客户端与服务端之间的lastDirtyTimestamp是否一样，或者验证server端之间的lastDirtyTimestamp是否一样。
+        response = this.validateDirtyTimestamp(Long.valueOf(lastDirtyTimestamp), isFromReplicaNode);
+        // Store the overridden status since the validation found out the node that replicates wins
+        // 以下条件必须都满足才可以，第一个是验证lastDirtyTimestamp返回必须是404.
+        if (response.getStatus() == Response.Status.NOT_FOUND.getStatusCode()，传过来的overriddenStatus不能为空，overriddenStatus不能是UNKNOWN，以及isFromReplicaNode是否是server端之间的复制。
+                && (overriddenStatus != null)
+                && !(InstanceStatus.UNKNOWN.name().equals(overriddenStatus))
+                && isFromReplicaNode) {
+            // 把其他server端的状态信息同步的到自己本地    
+            registry.storeOverriddenStatusIfRequired(app.getAppName(), id, InstanceStatus.valueOf(overriddenStatus));
+        }
+    } else {
+        response = Response.ok().build();
+    }
+    logger.debug("Found (Renew): {} - {}; reply status={}", app.getName(), id, response.getStatus());
+    return response;
+}
+
+private Response validateDirtyTimestamp(Long lastDirtyTimestamp,
+                                        boolean isReplication) {
+    InstanceInfo appInfo = registry.getInstanceByAppAndId(app.getName(), id, false);
+    if (appInfo != null) {// 通过服务端获取客户端的注册表信息，然后判断server端的lastDirtyTimestamp和客户端的lastDirtyTimestamp是否一样，这里如果执行的话是不一样。 
+        if ((lastDirtyTimestamp != null) && (!lastDirtyTimestamp.equals(appInfo.getLastDirtyTimestamp()))) {
+            // 定义object数组
+            Object[] args = {id, appInfo.getLastDirtyTimestamp(), lastDirtyTimestamp, isReplication};
+            // 从客户端传过来的lastDirtyTimestamp大于server端的lastDirtyTimestamp，这证明客户端已经发生了变更，服务端还未发生数据同步
+            if (lastDirtyTimestamp > appInfo.getLastDirtyTimestamp()) {
+                logger.debug( "Time to sync, since the last dirty timestamp differs -" + " ReplicationInstance id : {},Registry : {} Incoming: {} Replication: {}",args);
+                // 直接返回404         
+                return Response.status(Status.NOT_FOUND).build();
+            } else if (appInfo.getLastDirtyTimestamp() > lastDirtyTimestamp) {// server1发送请求给server2，出现的大于，服务端之间的复制可能会引起冲突。但是也有可能会出现client发送给server端的可能性。所以下面就进行了更细致的处理
+                // In the case of replication, send the current instance info in the registry for the
+                // replicating node to sync itself with this one.
+                if (isReplication) {// 如果是server端的复制，server1发送请求给server2
+                    logger.debug(
+                            "Time to sync, since the last dirty timestamp differs -"
+                                    + " ReplicationInstance id : {},Registry : {} Incoming: {} Replication: {}",
+                            args);
+                    // 返回冲突         
+                    return Response.status(Status.CONFLICT).entity(appInfo).build();
+                } else {// 客户端发送请求给server端
+                    // 返回ok
+                    return Response.ok().build();
+                }
+            }
+        }
+
+    }
+    return Response.ok().build();
+}
+
+public boolean renew(final String appName, final String id, final boolean isReplication) {
+    if (super.renew(appName, id, isReplication)) {
+        replicateToPeers(Action.Heartbeat, appName, id, null, null, isReplication);
+        return true;
+    }
+    return false;
+}
+// server端处理client端的以下逻辑就是计算出当前的overriddenInstanceStatus状态，然后将该overriddenInstanceStatus状态写入到instanceInfo里面的status。
+public boolean renew(String appName, String id, boolean isReplication) {
+    RENEW.increment(isReplication);
+    // 从服务端的注册表里面获取客户端的微服务的InstanceInfo的信息
+    Map<String, Lease<InstanceInfo>> gMap = registry.get(appName);
+    Lease<InstanceInfo> leaseToRenew = null;
+    if (gMap != null) {
+        leaseToRenew = gMap.get(id);
+    }
+    if (leaseToRenew == null) {// 如果这里获取不到直接返回false
+        RENEW_NOT_FOUND.increment(isReplication);
+        logger.warn("DS: Registry: lease doesn't exist, registering resource: {} - {}", appName, id);
+        return false;
+    } else {// 如果不为空
+
+        // 获取InstanceInfo信息  
+        InstanceInfo instanceInfo = leaseToRenew.getHolder();
+        if (instanceInfo != null) {// 不为空
+            // touchASGCache(instanceInfo.getASGName());
+
+            InstanceStatus overriddenInstanceStatus = this.getOverriddenInstanceStatus(
+                    instanceInfo, leaseToRenew, isReplication);
+            // 如果计算的状态是UNKNOWN，返回false        
+            if (overriddenInstanceStatus == InstanceStatus.UNKNOWN) {
+                logger.info("Instance status UNKNOWN possibly due to deleted override for instance {}"
+                        + "; re-register required", instanceInfo.getId());
+                RENEW_NOT_FOUND.increment(isReplication);
+                return false;
+            }
+            // 从InstanceInfo里面获取状态和计算出来的状态对比，如果不一样则就执行下面代码
+            if (!instanceInfo.getStatus().equals(overriddenInstanceStatus)) {
+                logger.info(
+                        "The instance status {} is different from overridden instance status {} for instance {}. "
+                                + "Hence setting the status to overridden status", instanceInfo.getStatus().name(),
+                                overriddenInstanceStatus.name(),
+                                instanceInfo.getId());
+                // 然后将计算出来的状态赋值给InstanceInfo里面的status。                
+                instanceInfo.setStatusWithoutDirty(overriddenInstanceStatus);
+
+            }
+        }
+        renewsLastMin.increment();
+        leaseToRenew.renew();
+        return true;
+    }
+}
+
+// 心跳逻辑
+public void heartbeat(final String appName, final String id,
+                      final InstanceInfo info, final InstanceStatus overriddenStatus,
+                      boolean primeConnection) throws Throwable {
+    if (primeConnection) {// 如果是第一次
+        // We do not care about the result for priming request.
+        replicationClient.sendHeartBeat(appName, id, info, overriddenStatus);
+        return;
+    }
+    // 定义一个任务
+    ReplicationTask replicationTask = new InstanceReplicationTask(targetHost, Action.Heartbeat, info, overriddenStatus, false) {
+        @Override
+        public EurekaHttpResponse<InstanceInfo> execute() throws Throwable {
+            return replicationClient.sendHeartBeat(appName, id, info, overriddenStatus);
+        }
+        // 如果失败了
+        @Override
+        public void handleFailure(int statusCode, Object responseEntity) throws Throwable {
+            super.handleFailure(statusCode, responseEntity);
+            if (statusCode == 404) {// 如果404 先注册
+                logger.warn("{}: missing entry.", getTaskName());
+                if (info != null) {
+                    logger.warn("{}: cannot find instance id {} and hence replicating the instance with status {}",
+                            getTaskName(), info.getId(), info.getStatus());
+                    register(info);
+                }
+            } else if (config.shouldSyncWhenTimestampDiffers()) {
+                InstanceInfo peerInstanceInfo = (InstanceInfo) responseEntity;
+                if (peerInstanceInfo != null) {
+                    syncInstancesIfTimestampDiffers(appName, id, info, peerInstanceInfo);
+                }
+            }
+        }
+    };
+    long expiryTime = System.currentTimeMillis() + getLeaseRenewalOf(info);
+    // 执行该任务
+    batchingDispatcher.process(taskId("heartbeat", info), replicationTask, expiryTime);
+}
+
+
+server处理client提交的注册请求：
+在ApplicationResource类里面addInstance方法，注册就是向服务端添加实例。
+@POST
+@Consumes({"application/json", "application/xml"})
+public Response addInstance(InstanceInfo info,
+                            @HeaderParam(PeerEurekaNode.HEADER_REPLICATION) String isReplication) {
+    logger.debug("Registering instance {} (replication={})", info.getId(), isReplication);
+    // validate that the instanceinfo contains all the necessary required fields
+    // 以下都是验证InstanceInfo必须有的属性，如果没有该属性，就返回400表明属性没有传过来。
+    if (isBlank(info.getId())) {
+        return Response.status(400).entity("Missing instanceId").build();
+    } else if (isBlank(info.getHostName())) {
+        return Response.status(400).entity("Missing hostname").build();
+    } else if (isBlank(info.getIPAddr())) {
+        return Response.status(400).entity("Missing ip address").build();
+    } else if (isBlank(info.getAppName())) {
+        return Response.status(400).entity("Missing appName").build();
+    } else if (!appName.equals(info.getAppName())) {
+        return Response.status(400).entity("Mismatched appName, expecting " + appName + " but was " + info.getAppName()).build();
+    } else if (info.getDataCenterInfo() == null) {
+        return Response.status(400).entity("Missing dataCenterInfo").build();
+    } else if (info.getDataCenterInfo().getName() == null) {
+        return Response.status(400).entity("Missing dataCenterInfo Name").build();
+    }
+
+    // handle cases where clients may be registering with bad DataCenterInfo with missing data。
+    DataCenterInfo dataCenterInfo = info.getDataCenterInfo();
+    if (dataCenterInfo instanceof UniqueIdentifier) {// 处理亚马逊的注册中心。一般用不到直接到下面的register方法
+        String dataCenterInfoId = ((UniqueIdentifier) dataCenterInfo).getId();
+        if (isBlank(dataCenterInfoId)) {
+            boolean experimental = "true".equalsIgnoreCase(serverConfig.getExperimental("registration.validation.dataCenterInfoId"));
+            if (experimental) {
+                String entity = "DataCenterInfo of type " + dataCenterInfo.getClass() + " must contain a valid id";
+                return Response.status(400).entity(entity).build();
+            } else if (dataCenterInfo instanceof AmazonInfo) {
+                AmazonInfo amazonInfo = (AmazonInfo) dataCenterInfo;
+                String effectiveId = amazonInfo.get(AmazonInfo.MetaDataKey.instanceId);
+                if (effectiveId == null) {
+                    amazonInfo.getMetadata().put(AmazonInfo.MetaDataKey.instanceId.getName(), info.getId());
+                }
+            } else {
+                logger.warn("Registering DataCenterInfo of type {} without an appropriate id", dataCenterInfo.getClass());
+            }
+        }
+    }
+
+    // 客户端提交的注册请求在这里
+    registry.register(info, "true".equals(isReplication));
+    return Response.status(204).build();  // 204 to be backwards compatible
+}
+
+@Override
+public void register(final InstanceInfo info, final boolean isReplication) {
+    handleRegistration(info, resolveInstanceLeaseDuration(info), isReplication);
+    super.register(info, isReplication);
+}
+
+@Override
+public void register(final InstanceInfo info, final boolean isReplication) {
+    // 90秒间隔
+    int leaseDuration = Lease.DEFAULT_DURATION_IN_SECS;
+    // 取外来的info里面的间隔时间，如果外来的有用外来的，如果外来的没有用默认的90秒
+    if (info.getLeaseInfo() != null && info.getLeaseInfo().getDurationInSecs() > 0) {
+        leaseDuration = info.getLeaseInfo().getDurationInSecs();
+    }
+    super.register(info, leaseDuration, isReplication);
+    replicateToPeers(Action.Register, info.getAppName(), info.getId(), info, null, isReplication);
+}
+
+// 提交注册的具体逻辑
+public void register(InstanceInfo registrant, int leaseDuration, boolean isReplication) {
+    read.lock();
+    try {
+        // 从外来的微服务名称获取该服务端的注册表
+        Map<String, Lease<InstanceInfo>> gMap = registry.get(registrant.getAppName());
+        REGISTER.increment(isReplication);
+        if (gMap == null) {// 如果为空，则新建一个然后放入到map中
+            final ConcurrentHashMap<String, Lease<InstanceInfo>> gNewMap = new ConcurrentHashMap<String, Lease<InstanceInfo>>();
+            gMap = registry.putIfAbsent(registrant.getAppName(), gNewMap);
+            if (gMap == null) {// 将新创建的赋值给原来的map
+                gMap = gNewMap;
+            }
+        }
+        // 获取客户端的InstanceInfo
+        Lease<InstanceInfo> existingLease = gMap.get(registrant.getId());
+        // Retain the last dirty timestamp without overwriting it, if there is already a lease
+        // 客户端注册到服务端的话，这里的existingLease是空的是不能有值，但是这里为啥有值？（这里是当client的配置信息发生了变更，client会提交注册，则会走这里。）
+        if (existingLease != null && (existingLease.getHolder() != null)) {
+            // 获取本地服务端存储的客户端的InstanceInfo的信息里面的lastDirtyTimestap时间戳
+            Long existingLastDirtyTimestamp = existingLease.getHolder().getLastDirtyTimestamp();
+            // 获取客户端请求服务端的传过来的InstanceInfo的lastDirtyTimestap时间戳
+            Long registrationLastDirtyTimestamp = registrant.getLastDirtyTimestamp();
+            logger.debug("Existing lease found (existing={}, provided={}", existingLastDirtyTimestamp, registrationLastDirtyTimestamp);
+
+            // this is a > instead of a >= because if the timestamps are equal, we still take the remote transmitted
+            // InstanceInfo instead of the server local copy.
+            // 如果本地存储的客户端的大于外来的时间戳，为什么会比外来的大，原因是可能因为的网络延迟
+            if (existingLastDirtyTimestamp > registrationLastDirtyTimestamp) {
+                logger.warn("There is an existing lease and the existing lease's dirty timestamp {} is greater" +
+                        " than the one that is being registered {}", existingLastDirtyTimestamp, registrationLastDirtyTimestamp);
+                logger.warn("Using the existing instanceInfo instead of the new instanceInfo as the registrant");
+                // 将外来的InstanceInfo赋值给本地服务端的信息
+                registrant = existingLease.getHolder();
+            }
+        } else {
+            // 页面上的配置。输入localhost:8080就能访问浏览器的服务端信息，服务端信息有一些配置，Lease expiration enabled续约过期是否启用，false。如果收到的Renews（last min）阈值比Renews threshold 
+            // 小，那就说明要保护起来，保证ap，自我保护机制开启。
+            // 第一次注册，
+            // The lease does not exist and hence it is a new registration
+            synchronized (lock) {
+                // 配置文件的属性，这个属性是服务端的expected-number-of-clients-sending-renews: 默认值是1，期望发送续约客户端的数量
+                if (this.expectedNumberOfClientsSendingRenews > 0) {
+                    // Since the client wants to register it, increase the number of clients sending renews
+                    // 如果上面的配置大于0的话，走这里继续加1，为什么加1因为客户端多了一个，默认值是1加完了就是2了
+                    this.expectedNumberOfClientsSendingRenews = this.expectedNumberOfClientsSendingRenews + 1;
+                    // 更新每分钟的阈值
+                    updateRenewsPerMinThreshold();
+                }
+            }
+            logger.debug("No previous lease information found; it is new registration");
+        }
+        // 在服务端定义最新的InstanceInfo信息
+        Lease<InstanceInfo> lease = new Lease<>(registrant, leaseDuration);
+        if (existingLease != null) {// 如果服务端的注册表的InstanceInfo不为空，就记录该服务端的时间戳
+            lease.setServiceUpTimestamp(existingLease.getServiceUpTimestamp());
+        }
+        // 将外来的写到注册表里面，这里其实就是将最新的Client写入到注册表里面
+        gMap.put(registrant.getId(), lease);
+        // 
+        recentRegisteredQueue.add(new Pair<Long, String>(
+                System.currentTimeMillis(),
+                registrant.getAppName() + "(" + registrant.getId() + ")"));
+        // This is where the initial state transfer of overridden status happens
+        // 判断OverriddenStatus不等于UNKNOWN状态， 如果是第一次注册的话，OverriddenStatus是UNKNOWN状态，所以这里会等于UNKNOWN状态，这里判断应该是等于，但是这里是不等于，主要原因是client的配置信息发生了变化，client从新提交了注册请求。
+        if (!InstanceStatus.UNKNOWN.equals(registrant.getOverriddenStatus())) {
+            logger.debug("Found overridden status {} for instance {}. Checking to see if needs to be add to the "
+                            + "overrides", registrant.getOverriddenStatus(), registrant.getId());
+            if (!overriddenInstanceStatusMap.containsKey(registrant.getId())) {
+                logger.info("Not found overridden id {} and hence adding it", registrant.getId());
+                // 如果不是UNKNOWN，这里就放入到overriddenInstanceStatusMap缓存中
+                overriddenInstanceStatusMap.put(registrant.getId(), registrant.getOverriddenStatus());
+            }
+        }
+        // 从缓存里面获取overriddenInstanceStatus的值
+        InstanceStatus overriddenStatusFromMap = overriddenInstanceStatusMap.get(registrant.getId());
+        if (overriddenStatusFromMap != null) {
+            logger.info("Storing overridden status {} from map", overriddenStatusFromMap);
+            registrant.setOverriddenStatus(overriddenStatusFromMap);
+        }
+
+        // Set the status based on the overridden status rules
+        // 通过计算获取InstanceStatus的值，要把该状态给
+        InstanceStatus overriddenInstanceStatus = getOverriddenInstanceStatus(registrant, existingLease, isReplication);
+        registrant.setStatusWithoutDirty(overriddenInstanceStatus);
+
+        // If the lease is registered with UP status, set lease service up timestamp
+        if (InstanceStatus.UP.equals(registrant.getStatus())) {
+            lease.serviceUp();// 记录serviceUpTimestamp服务端的lease时间戳
+        }
+        // 表示添加标识
+        registrant.setActionType(ActionType.ADDED);
+        // 然后封装RecentlyChangedItem对象添加到最近更新队列里面
+        recentlyChangedQueue.add(new RecentlyChangedItem(lease));
+        // 设置服务端修改的时间戳
+        registrant.setLastUpdatedTimestamp();
+        invalidateCache(registrant.getAppName(), registrant.getVIPAddress(), registrant.getSecureVipAddress());
+        logger.info("Registered instance {}/{} with status {} (replication={})",
+                registrant.getAppName(), registrant.getId(), registrant.getStatus(), isReplication);
+    } finally {
+        read.unlock();
+    }
+}
+
+getExpectedClientRenewalIntervalSeconds该属性是服务端的属性，该属性是  server:expected-client-renewal-interval-seconds: 30默认，期望客户端给我发送的续约间隔
+getRenewalPercentThreshold也是属性配置renewal-percent-threshold: 0.85 阈值因子，自我保护开启的阈值因子
+客户端数量 * （(60 / 允许客户端的心跳间隔时间) * 自我保护开启的阈值因子）
+= （客户端数量 * 每个客户端每分钟发送心跳的数量 * 阈值因子）
+= （当所有客户端每分钟发送心跳的数量 * 阈值因子）
+=  当前server开启自我保护机制的每分钟最小心跳数量，这个值就是访问页面上的Renews threshold值
+= 比如客户端数量是2+1 * 60/默认30等于2 *0.85
+= 3 * 2 * 0.85 = 5.1 等于5，取整型
+protected void updateRenewsPerMinThreshold() {
+    this.numberOfRenewsPerMinThreshold = (int) (this.expectedNumberOfClientsSendingRenews
+            * (60.0 / serverConfig.getExpectedClientRenewalIntervalSeconds())
+            * serverConfig.getRenewalPercentThreshold());
+}
+2 *(60/30) *0.85
+一旦自我保护机制开启了，那么就将当前server保护起来了，当前server注册表中的所有client均不会过期，当前的client没有指定时间内默认90秒发送续约，也不会将其从在服务端的注册表里面删除，为什么？就是保证了server可用性，即保证ap。
+服务端实际收到的客户端的数量比Renews threshold小。自我保护机制不会开启，那么客户端就会过期。自我保护机制的开启主要原因就是保证注册表里面的客户端实例不能被删除。
+如果配置文件里面的服务端的这个属性expected-number-of-clients-sending-renews:越大，当前server开启自我保护机制的每分钟最小心跳数量就越大，就越容易发生自我保护
+
+protected InstanceInfo.InstanceStatus getOverriddenInstanceStatus(InstanceInfo r,
+                                                                Lease<InstanceInfo> existingLease,
+                                                                boolean isReplication) {
+    InstanceStatusOverrideRule rule = getInstanceInfoOverrideRule();
+    logger.debug("Processing override status using rule: {}", rule);
+    return rule.apply(r, existingLease, isReplication).status();
+}
+
+
+@Inject
+public PeerAwareInstanceRegistryImpl(
+        EurekaServerConfig serverConfig,
+        EurekaClientConfig clientConfig,
+        ServerCodecs serverCodecs,
+        EurekaClient eurekaClient, EurekaServerHttpClientFactory eurekaServerHttpClientFactory
+) {
+    super(serverConfig, clientConfig, serverCodecs, eurekaServerHttpClientFactory);
+    this.eurekaClient = eurekaClient;
+    this.numberOfReplicationsLastMin = new MeasuredRate(1000 * 60 * 1);
+    // We first check if the instance is STARTING or DOWN, then we check explicit overrides,
+    // then we check the status of a potentially existing lease.
+    this.instanceStatusOverrideRule = new FirstMatchWinsCompositeRule(new DownOrStartingRule(),
+            new OverrideExistsRule(overriddenInstanceStatusMap), new LeaseExistsRule());
+}
+
+@Override
+protected InstanceStatusOverrideRule getInstanceInfoOverrideRule() {
+    return this.instanceStatusOverrideRule;
+}
+// 封装了三个对象第一个是DownOrStartingRule、第二个是OverrideExistsRule、第三个LeaseExistsRule
+public FirstMatchWinsCompositeRule(InstanceStatusOverrideRule... rules) {
+    this.rules = rules;
+    this.defaultRule = new AlwaysMatchInstanceStatusRule();
+    // Let's build up and "cache" the rule name to be used by toString();
+    List<String> ruleNames = new ArrayList<>(rules.length+1);
+    for (int i = 0; i < rules.length; ++i) {
+        ruleNames.add(rules[i].toString());
+    }
+    ruleNames.add(defaultRule.toString());
+    compositeRuleName = ruleNames.toString();
+}
+
+@Override
+public StatusOverrideResult apply(InstanceInfo instanceInfo,
+                                  Lease<InstanceInfo> existingLease,
+                                  boolean isReplication) {
+    for (int i = 0; i < this.rules.length; ++i) {
+        StatusOverrideResult result = this.rules[i].apply(instanceInfo, existingLease, isReplication);
+        if (result.matches()) {
+            return result;
+        }
+    }
+    return defaultRule.apply(instanceInfo, existingLease, isReplication);
+}
+
+// 为什么以下这么设计，主要原因是starting和down不是人为设计，是为系统设计的，系统自身设置肯定是相信自己直接返回。由于up或者OUT_OF_SERVICE是用户可以改的，所以这里不会确定用户的操作，所以返回null
+// 存在于DownOrStartingRule类中
+@Override
+public StatusOverrideResult apply(InstanceInfo instanceInfo,
+                                  Lease<InstanceInfo> existingLease,
+                                  boolean isReplication) {
+    // ReplicationInstance is DOWN or STARTING - believe that, but when the instance says UP, question that
+    // The client instance sends STARTING or DOWN (because of heartbeat failures), then we accept what
+    // the client says. The same is the case with replica as well.
+    // The OUT_OF_SERVICE from the client or replica needs to be confirmed as well since the service may be
+    // currently in SERVICE
+    // 如果外来的instanceInfo不是up也不是OUT_OF_SERVICE
+    if ((!InstanceInfo.InstanceStatus.UP.equals(instanceInfo.getStatus()))
+            && (!InstanceInfo.InstanceStatus.OUT_OF_SERVICE.equals(instanceInfo.getStatus()))) {
+        logger.debug("Trusting the instance status {} from replica or instance for instance {}",
+                instanceInfo.getStatus(), instanceInfo.getId());
+        // 即如果进来的只要不是up或者OUT_OF_SERVICE那么就会会返回外来的状态本身。        
+        return StatusOverrideResult.matchingStatus(instanceInfo.getStatus());// 这里会返回true
+    }
+    // 如果是up或者OUT_OF_SERVICE那就会返回没有匹配，没有匹配就是status是null
+    return StatusOverrideResult.NO_MATCH;// 这里的StatusOverrideResult类里面的matches会返回false
+}
+存在于OverrideExistsRule类中，statusOverrides是从缓存map里面取出来的
+@Override
+public StatusOverrideResult apply(InstanceInfo instanceInfo, Lease<InstanceInfo> existingLease, boolean isReplication) {
+    InstanceInfo.InstanceStatus overridden = statusOverrides.get(instanceInfo.getId());
+    // If there are instance specific overrides, then they win - otherwise the ASG status
+    if (overridden != null) {// overriddenStatus是用户提交的状态，该状态是最新状态，用户只要一提交肯定会修改overriddenStatusMap里面的值，只要不为空直接返回，返回的是用户想让你返回的状态
+        logger.debug("The instance specific override for instance {} and the value is {}",
+                instanceInfo.getId(), overridden.name());
+        return StatusOverrideResult.matchingStatus(overridden);
+    }
+    return StatusOverrideResult.NO_MATCH;
+}
+// 存在于LeaseExistsRule类中
+@Override
+public StatusOverrideResult apply(InstanceInfo instanceInfo,
+                                  Lease<InstanceInfo> existingLease,
+                                  boolean isReplication) {
+    // This is for backward compatibility until all applications have ASG
+    // names, otherwise while starting up
+    // the client status may override status replicated from other servers
+    if (!isReplication) {// 保证不是服务端之间的数据同步
+        InstanceInfo.InstanceStatus existingStatus = null;
+        if (existingLease != null) {// 直接取服务端注册表里面的
+            existingStatus = existingLease.getHolder().getStatus();
+        }
+        // Allow server to have its way when the status is UP or OUT_OF_SERVICE
+        // 以下三个判断一个为true那么就执行匹配服务端的存储instanceInfo的status状态，第一个状态是表示服务端存储的注册表的status不为空，第二个是状态为OUT_OF_SERVICE，第三个是状态为UP
+        if ((existingStatus != null)
+                && (InstanceInfo.InstanceStatus.OUT_OF_SERVICE.equals(existingStatus)
+                || InstanceInfo.InstanceStatus.UP.equals(existingStatus))) {
+            logger.debug("There is already an existing lease with status {}  for instance {}",
+                    existingLease.getHolder().getStatus().name(),
+                    existingLease.getHolder().getId());
+            return StatusOverrideResult.matchingStatus(existingLease.getHolder().getStatus());
+        }
+    }
+    return StatusOverrideResult.NO_MATCH;
+}
+
+// 存在于AlwaysMatchInstanceStatusRule类中，这里直接返回外来给的状态
+@Override
+public StatusOverrideResult apply(InstanceInfo instanceInfo,
+                                  Lease<InstanceInfo> existingLease,
+                                  boolean isReplication) {
+    logger.debug("Returning the default instance status {} for instance {}", instanceInfo.getStatus(),
+            instanceInfo.getId());
+    return StatusOverrideResult.matchingStatus(instanceInfo.getStatus());
+}
+
+status就是客户端的状态或者instanceInfo的状态，其他的服务能够看到能够看到客户端注册到服务端里面的状态，其实该客户端的状态就是up利用status进行变化的。
+overriddenStatus用户提交状态修改请求时用的状态，如一个用户修改状态就会修改到overriddenStatus这个值上，记录用户所期望的值，用户想让它变成什么值就变成什么值，记录它的原因是为了在后续的续约或者注册要计算传进来的client真正的状态是什么？注册的时候不确定是什么状态，所以这里需要做判断，所以该判断要借助overriddenStatus这个属性。
+
+
+处理下架请求
+@DELETE
+public Response cancelLease(
+        @HeaderParam(PeerEurekaNode.HEADER_REPLICATION) String isReplication) {
+    try {
+        boolean isSuccess = registry.cancel(app.getName(), id,
+            "true".equals(isReplication));
+
+        if (isSuccess) {
+            logger.debug("Found (Cancel): {} - {}", app.getName(), id);
+            return Response.ok().build();
+        } else {
+            logger.info("Not Found (Cancel): {} - {}", app.getName(), id);
+            return Response.status(Status.NOT_FOUND).build();
+        }
+    } catch (Throwable e) {
+        logger.error("Error (cancel): {} - {}", app.getName(), id, e);
+        return Response.serverError().build();
+    }
+}    
+
+@Override
+public boolean cancel(String appName, String id, boolean isReplication) {
+    return internalCancel(appName, id, isReplication);
+}
+// 处理服务下架请求
+protected boolean internalCancel(String appName, String id, boolean isReplication) {
+    read.lock();
+    try {
+        CANCEL.increment(isReplication);
+        Map<String, Lease<InstanceInfo>> gMap = registry.get(appName);
+        Lease<InstanceInfo> leaseToCancel = null;
+        if (gMap != null) {
+            // 将client从注册表中删除，然后会返回它的value值。
+            leaseToCancel = gMap.remove(id);
+        }
+        recentCanceledQueue.add(new Pair<Long, String>(System.currentTimeMillis(), appName + "(" + id + ")"));
+        // 将该client的overriddenStatus从缓存中删除
+        InstanceStatus instanceStatus = overriddenInstanceStatusMap.remove(id);
+        if (instanceStatus != null) {// 如果返回的缓存不为空记录个日志
+            logger.debug("Removed instance id {} from the overridden map which has value {}", id, instanceStatus.name());
+        }
+        if (leaseToCancel == null) {// 上面进行了gMap.remove(id);删除，这里会返回它的value具体的值，如果具体的值本身就是空的话，那么就相当于没删到什么东西直接返回false，如果不是为空的话，这证明已经删除了会走else。
+            CANCEL_NOT_FOUND.increment(isReplication);
+            logger.warn("DS: Registry: cancel failed because Lease is not registered for: {}/{}", appName, id);
+            return false;
+        } else {
+            // 记录删除的时间戳
+            leaseToCancel.cancel();
+            // 获取服务端的instanceInfo
+            InstanceInfo instanceInfo = leaseToCancel.getHolder();
+            String vip = null;
+            String svip = null;
+            if (instanceInfo != null) {
+                // 记录操作类型
+                instanceInfo.setActionType(ActionType.DELETED);
+                // 将本地操作记录到最近更新队列
+                recentlyChangedQueue.add(new RecentlyChangedItem(leaseToCancel));
+                instanceInfo.setLastUpdatedTimestamp();
+                vip = instanceInfo.getVIPAddress();
+                svip = instanceInfo.getSecureVipAddress();
+            }
+            invalidateCache(appName, vip, svip);
+            logger.info("Cancelled instance {}/{} (replication={})", appName, id, isReplication);
+        }
+    } finally {
+        read.unlock();
+    }
+
+    synchronized (lock) {
+        if (this.expectedNumberOfClientsSendingRenews > 0) {
+            // Since the client wants to cancel it, reduce the number of clients to send renews.
+            this.expectedNumberOfClientsSendingRenews = this.expectedNumberOfClientsSendingRenews - 1;
+            updateRenewsPerMinThreshold();
+        }
+    }
+
+    return true;
+}
+
+
+
+// 处理全量下载请求
+@GET
+public Response getContainers(@PathParam("version") String version,
+                              @HeaderParam(HEADER_ACCEPT) String acceptHeader,
+                              @HeaderParam(HEADER_ACCEPT_ENCODING) String acceptEncoding,
+                              @HeaderParam(EurekaAccept.HTTP_X_EUREKA_ACCEPT) String eurekaAccept,
+                              @Context UriInfo uriInfo,
+                              @Nullable @QueryParam("regions") String regionsStr) {
+    // 是否需要远程region，只要远程region不是空就是true，不然就是false
+    boolean isRemoteRegionRequested = null != regionsStr && !regionsStr.isEmpty();
+    String[] regions = null;
+    if (!isRemoteRegionRequested) {
+        EurekaMonitors.GET_ALL.increment();
+    } else {
+        // 转成数组
+        regions = regionsStr.toLowerCase().split(",");
+        // 排序
+        Arrays.sort(regions); // So we don't have different caches for same regions queried in different order.
+        EurekaMonitors.GET_ALL_WITH_REMOTE_REGIONS.increment();
+    }
+
+    // Check if the server allows the access to the registry. The server can
+    // restrict access if it is not
+    // ready to serve traffic depending on various reasons.
+    // 是否允许访问远程region，这里是不允许访问，直接返回禁止status权限
+    if (!registry.shouldAllowAccess(isRemoteRegionRequested)) {
+        return Response.status(Status.FORBIDDEN).build();
+    }
+    CurrentRequestVersion.set(Version.toEnum(version));
+    KeyType keyType = Key.KeyType.JSON;
+    String returnMediaType = MediaType.APPLICATION_JSON;
+    if (acceptHeader == null || !acceptHeader.contains(HEADER_JSON_VALUE)) {
+        keyType = Key.KeyType.XML;
+        returnMediaType = MediaType.APPLICATION_XML;
+    }
+    
+    Key cacheKey = new Key(Key.EntityType.Application,
+            ResponseCacheImpl.ALL_APPS,// 注意这个常量，其表示这是全量下载
+            keyType, CurrentRequestVersion.get(), EurekaAccept.fromString(eurekaAccept), regions
+    );
+
+    Response response;
+    // 协议编码不能为空 并且是否需要压缩，需要压缩走if不需要压缩走else
+    if (acceptEncoding != null && acceptEncoding.contains(HEADER_GZIP_VALUE)) {
+        response = Response.ok(responseCache.getGZIP(cacheKey))// 获取一个压缩过的结果
+                .header(HEADER_CONTENT_ENCODING, HEADER_GZIP_VALUE)
+                .header(HEADER_CONTENT_TYPE, returnMediaType)
+                .build();
+    } else {
+        response = Response.ok(responseCache.get(cacheKey))
+                .build();
+    }
+    CurrentRequestVersion.remove();
+    return response;
+}
+
+public byte[] getGZIP(Key key) {
+    // 获取负载
+    Value payload = getValue(key, shouldUseReadOnlyResponseCache); // 配置文件配置的shouldUseReadOnlyResponseCache默认是true，使用只读的响应缓存
+    if (payload == null) {
+        return null;
+    }
+    // 压缩负载
+    return payload.getGzipped();
+}
+
+
+@Override
+public boolean shouldAllowAccess(boolean remoteRegionRequired) {
+    if (this.peerInstancesTransferEmptyOnStartup) {// 这里表示服务端是否启动完毕了
+        // 如当前时间不大于 启动时间与等待时间的和，则当前server禁止访问，即返回false
+        if (!(System.currentTimeMillis() > this.startupTime + serverConfig.getWaitTimeInMsWhenSyncEmpty())) {
+            return false;
+        }
+    }
+    // 若需要访问远程region，则遍历所有远程region，只要有一个没有准备就绪，则禁止访问，返回false
+    if (remoteRegionRequired) {
+        for (RemoteRegionRegistry remoteRegionRegistry : this.regionNameVSRemoteRegistry.values()) {
+            if (!remoteRegionRegistry.isReadyForServingData()) {
+                return false;
+            }
+        }
+    }
+    // 本地和远程的都准备就绪了才返回true，以上的操作就是说明服务端无论是集群还是单机是否准备完毕。
+    return true;
+}
+
+
+@VisibleForTesting
+Value getValue(final Key key, boolean useReadOnlyCache) {
+    Value payload = null;
+    try {
+        if (useReadOnlyCache) {
+            final Value currentPayload = readOnlyCacheMap.get(key);
+            if (currentPayload != null) {
+                payload = currentPayload;
+            } else {
+                payload = readWriteCacheMap.get(key);
+                readOnlyCacheMap.put(key, payload);
+            }
+        } else {
+            payload = readWriteCacheMap.get(key);
+        }
+    } catch (Throwable t) {
+        logger.error("Cannot get value for key : {}", key, t);
+    }
+    return payload;
+}
+全量下载中的三个问题：
+1.readWriteCacheMap中的数据从哪里来
+答：在ResponseCacheImpl构造器初始化进行赋值
+2.readOnlyCacheMap的数据来自于readWriteCacheMap，但readWriteCacheMap中的数据若发生变更，那么readOnlyCacheMap中的数据一定也需要发生变化，那么readOnlyCacheMap中的数据在哪里发生的变化？
+答：在ResponseCacheImpl构造器中开启了个定时任务，用于定时从readWriteCacheMap中更新到readOnlyCacheMap的数据，该定时任务
+3.为什么不直接从readWriteCacheMap中获取数据，而是从readOnlyCacheMap中获取？这种方案的好处是什么？
+答：这里进行了读写分离，分到了两个共享hashmap里面，这有个弊端就是两个hashmap里面的数据无法保证一致性，意思是说两个缓存map里面的数据无法做到一样，只能做到最终一致性，最终一致性的意思是在某个时间段会将两个map数据进行同步，所以这种方案的应用场景是对数据的实时性要求并不高，对数据的是否最新要求也不高。
+
+readWriteCacheMap这个在构造器中就已经创建完毕了，代码如下：
+ResponseCacheImpl(EurekaServerConfig serverConfig, ServerCodecs serverCodecs, AbstractInstanceRegistry registry) {
+    this.serverConfig = serverConfig;
+    this.serverCodecs = serverCodecs;
+    this.shouldUseReadOnlyResponseCache = serverConfig.shouldUseReadOnlyResponseCache();
+    this.registry = registry;
+
+    long responseCacheUpdateIntervalMs = serverConfig.getResponseCacheUpdateIntervalMs();
+    this.readWriteCacheMap =
+            CacheBuilder.newBuilder()
+                    // 配置文件配出来的map的初始化大小
+                    .initialCapacity(serverConfig.getInitialCapacityOfResponseCache())
+                    // 配置文件配置过期时间，配置该过期时间可以让该map在过期时间后进行清理。
+                    .expireAfterWrite(serverConfig.getResponseCacheAutoExpirationInSeconds(), TimeUnit.SECONDS)
+                    // 过期后会触发该监听方法
+                    .removalListener(new RemovalListener<Key, Value>() {
+                        @Override
+                        public void onRemoval(RemovalNotification<Key, Value> notification) {
+                            Key removedKey = notification.getKey();
+                            if (removedKey.hasRegions()) {
+                                Key cloneWithNoRegions = removedKey.cloneWithoutRegions();
+                                regionSpecificKeys.remove(cloneWithNoRegions, removedKey);
+                            }
+                        }
+                    })
+                    // 然后创建CacheLoader对象，在创建的时候执行了load方法
+                    .build(new CacheLoader<Key, Value>() {
+                        @Override
+                        public Value load(Key key) throws Exception {
+                            if (key.hasRegions()) {
+                                Key cloneWithNoRegions = key.cloneWithoutRegions();
+                                regionSpecificKeys.put(cloneWithNoRegions, key);
+                            }
+                            // 获取到全量或者增量下载的值
+                            Value value = generatePayload(key);
+                            return value;
+                        }
+                    });
+
+    // 在ResponseCacheImpl构造器中开启了个定时任务，用于定时从readWriteCacheMap中更新到readOnlyCacheMap的数据，该定时任务
+    if (shouldUseReadOnlyResponseCache) {
+        // 该定时任务的参数第一个参数是任务，第二个参数是开始时间，第三个参数是每一次间隔执行的时间。
+        timer.schedule(getCacheUpdateTask(),
+                new Date(((System.currentTimeMillis() / responseCacheUpdateIntervalMs) * responseCacheUpdateIntervalMs)
+                        + responseCacheUpdateIntervalMs),
+                responseCacheUpdateIntervalMs);
+    }
+
+    try {
+        Monitors.registerObject(this);
+    } catch (Throwable e) {
+        logger.warn("Cannot register the JMX monitor for the InstanceRegistry", e);
+    }
+}
+// 执行这个任务，就是执行这个任务的run方法
+// readOnlyCacheMap的原始数据是从上面的getValue数据来的。
+private TimerTask getCacheUpdateTask() {
+    return new TimerTask() {
+        @Override
+        public void run() {
+            logger.debug("Updating the client cache from response cache");
+            // 遍历所有readOnlyCacheMap的key
+            for (Key key : readOnlyCacheMap.keySet()) {
+                if (logger.isDebugEnabled()) {
+                    logger.debug("Updating the client cache from response cache for key : {} {} {} {}",
+                            key.getEntityType(), key.getName(), key.getVersion(), key.getType());
+                }
+                try {
+                    // 利用版本号的方式保证线程安全，该版本号是个ThreadLocal。
+                    CurrentRequestVersion.set(key.getVersion());
+                    // 从读写缓存map中获取当前遍历的key对应的value
+                    Value cacheValue = readWriteCacheMap.get(key);
+                    // 从只读缓存map中获取当前遍历的key对应的value
+                    Value currentCacheValue = readOnlyCacheMap.get(key);
+                    // 如果两个不一样的话，只读缓存直接替换获取key的value值，这里是更新。
+                    if (cacheValue != currentCacheValue) {
+                        readOnlyCacheMap.put(key, cacheValue);
+                    }
+                } catch (Throwable th) {
+                    logger.error("Error while updating the client cache from response cache for key {}", key.toStringCompact(), th);
+                } finally {
+                    CurrentRequestVersion.remove();
+                }
+            }
+        }
+    };
+}
+
+private Value generatePayload(Key key) {
+    Stopwatch tracer = null;
+    try {
+        String payload;
+        // EntityType.Application这个会传入一个type类型，该类型包含三个分别是  Application, VIP, SVIP
+        switch (key.getEntityType()) {
+            case Application:
+                // 是否需要考虑远程region
+                boolean isRemoteRegionRequested = key.hasRegions();
+                // 这两个属性是存在于ResponseCacheImpl中的，一个是表示为全量下载，一个表示为增量下载。
+                public static final String ALL_APPS = "ALL_APPS";
+                public static final String ALL_APPS_DELTA = "ALL_APPS_DELTA";
+                if (ALL_APPS.equals(key.getName())) {// 处理全量下载
+                    if (isRemoteRegionRequested) {
+                        tracer = serializeAllAppsWithRemoteRegionTimer.start();
+                        payload = getPayLoad(key, registry.getApplicationsFromMultipleRegions(key.getRegions()));
+                    } else {
+                        tracer = serializeAllAppsTimer.start();
+                        payload = getPayLoad(key, registry.getApplications());
+                    }
+                } else if (ALL_APPS_DELTA.equals(key.getName())) {// 处理增量下载
+                    if (isRemoteRegionRequested) {// 是否是远程region，是
+                        tracer = serializeDeltaAppsWithRemoteRegionTimer.start();
+                        versionDeltaWithRegions.incrementAndGet();
+                        versionDeltaWithRegionsLegacy.incrementAndGet();
+                        payload = getPayLoad(key,registry.getApplicationDeltasFromMultipleRegions(key.getRegions()));
+                    } else {// 否，没有远程region
+                        tracer = serializeDeltaAppsTimer.start();
+                        versionDelta.incrementAndGet();
+                        versionDeltaLegacy.incrementAndGet();
+                        payload = getPayLoad(key, registry.getApplicationDeltas());
+                    }
+                } else {
+                    tracer = serializeOneApptimer.start();
+                    payload = getPayLoad(key, registry.getApplication(key.getName()));
+                }
+                break;
+            case VIP:
+            case SVIP:
+                tracer = serializeViptimer.start();
+                payload = getPayLoad(key, getApplicationsForVip(key, registry));
+                break;
+            default:
+                logger.error("Unidentified entity type: {} found in the cache key.", key.getEntityType());
+                payload = "";
+                break;
+        }
+        return new Value(payload);
+    } finally {
+        if (tracer != null) {
+            tracer.stop();
+        }
+}
+
+
+// 该方法是处理增量下载请求，存在于ApplicationsResource里面
+getContainerDifferential
+
+
+处理远程全量下载，传进来的remoteRegions远程region
+public Applications getApplicationsFromMultipleRegions(String[] remoteRegions) {
+    // 数组是否有数据
+    boolean includeRemoteRegion = null != remoteRegions && remoteRegions.length != 0;
+
+    logger.debug("Fetching applications registry with remote regions: {}, Regions argument {}",
+            includeRemoteRegion, remoteRegions);
+    // 如果包含远程region 计数器
+    if (includeRemoteRegion) {
+        GET_ALL_WITH_REMOTE_REGIONS_CACHE_MISS.increment();
+    } else {
+        GET_ALL_CACHE_MISS.increment();
+    }
+    // 创建Applications
+    Applications apps = new Applications();
+    apps.setVersion(1L);
+    // 获取本地注册表，服务器存储的客户端的注册表
+    for (Entry<String, Map<String, Lease<InstanceInfo>>> entry : registry.entrySet()) {
+        Application app = null;
+
+        if (entry.getValue() != null) {// 如果注册表不为空，遍历注册表
+            // 遍历表内层map的所有entry
+            for (Entry<String, Lease<InstanceInfo>> stringLeaseEntry : entry.getValue().entrySet()) {
+                // 获取当前遍历的entry的value，即lease对象，该对象看作是一个client，这些lease对象都来自于一个微服务，即微服务名称一样
+                Lease<InstanceInfo> lease = stringLeaseEntry.getValue();
+                if (app == null) {// 如果app为空就创建一个app
+                    app = new Application(lease.getHolder().getAppName());
+                }
+                // 将当前lease封装为instanceInfo并放入到app里面中
+                app.addInstance(decorateInstanceInfo(lease));
+            }
+        }
+        // 将app加入到apps里面
+        if (app != null) {
+            apps.addApplication(app);
+        }
+    }
+    if (includeRemoteRegion) {
+        // 获取远程客户端的注册表，所有的微服务，将来自于远程的region中的applications添加到这个apps里面
+        for (String remoteRegion : remoteRegions) {
+            // 从该缓存中获取远程region
+            RemoteRegionRegistry remoteRegistry = regionNameVSRemoteRegistry.get(remoteRegion);
+            if (null != remoteRegistry) {// 远程注册表不是空
+                // 通过远程注册表获取Applications
+                Applications remoteApps = remoteRegistry.getApplications();
+                // 遍历当前的Applications
+                for (Application application : remoteApps.getRegisteredApplications()) {
+                    // 通过远程region获取
+                    if (shouldFetchFromRemoteRegistry(application.getName(), remoteRegion)) {
+                        logger.info("Application {}  fetched from the remote region {}",
+                                application.getName(), remoteRegion);
+                        // 根据微服务名称获取其application
+                        Application appInstanceTillNow = apps.getRegisteredApplications(application.getName());
+                        if (appInstanceTillNow == null) {
+                            // 创建application然后放入到applications里面
+                            appInstanceTillNow = new Application(application.getName());
+                            apps.addApplication(appInstanceTillNow);
+                        }
+                        // 将当前遍历的application中的所有instanceInfo放入到application中，即放入到了apps里面
+                        for (InstanceInfo instanceInfo : application.getInstances()) {
+                            appInstanceTillNow.addInstance(instanceInfo);
+                        }
+                    } else {
+                        logger.debug("Application {} not fetched from the remote region {} as there exists a "
+                                        + "whitelist and this app is not in the whitelist.",
+                                application.getName(), remoteRegion);
+                    }
+                }
+            } else {
+                logger.warn("No remote registry available for the remote region {}", remoteRegion);
+            }
+        }
+    }
+    apps.setAppsHashCode(apps.getReconcileHashCode());
+    return apps;
+}
+
+处理远程增量下载，传进来的remoteRegions远程region
+public Applications getApplicationDeltasFromMultipleRegions(String[] remoteRegions) {
+    if (null == remoteRegions) {
+        remoteRegions = allKnownRemoteRegions; // null means all remote regions.
+    }
+
+    boolean includeRemoteRegion = remoteRegions.length != 0;
+
+    if (includeRemoteRegion) {
+        GET_ALL_WITH_REMOTE_REGIONS_CACHE_MISS_DELTA.increment();
+    } else {
+        GET_ALL_CACHE_MISS_DELTA.increment();
+    }
+
+    Applications apps = new Applications();
+    apps.setVersion(responseCache.getVersionDeltaWithRegions().get());
+    Map<String, Application> applicationInstancesMap = new HashMap<String, Application>();
+    // 写锁，增量下载是有写锁的，全量是没有写锁。写操作加的是读锁，读操作加的是写锁？为什么？
+    write.lock();
+    try {
+        // 遍历recentlyChangedQueue中的所有客户端信息，并写入到apps里面
+        Iterator<RecentlyChangedItem> iter = this.recentlyChangedQueue.iterator();
+        logger.debug("The number of elements in the delta queue is :{}", this.recentlyChangedQueue.size());
+        // 遍历recentlyChangedQueue
+        while (iter.hasNext()) {
+            // 根据队列元素，获取到其包含的lease以及instanceInfo
+            Lease<InstanceInfo> lease = iter.next().getLeaseInfo();
+            InstanceInfo instanceInfo = lease.getHolder();
+            logger.debug("The instance id {} is found with status {} and actiontype {}",
+                    instanceInfo.getId(), instanceInfo.getStatus().name(), instanceInfo.getActionType().name());
+            // 获取到application        
+            Application app = applicationInstancesMap.get(instanceInfo.getAppName());
+            // 将app添加到apps中，再将lease封装为instanceInfo写入到app，即写入到了apps
+            if (app == null) {
+                app = new Application(instanceInfo.getAppName());
+                applicationInstancesMap.put(instanceInfo.getAppName(), app);
+                apps.addApplication(app);
+            }
+            // 1.这里的decorateInstanceInfo(lease)返回的instanceInfo是recentlyChangedQueue中的，但是这里又进行了new InstanceInfo为什么？
+            // 答：这里的decorateInstanceInfo(lease)返回的instanceInfo是recentlyChangedQueue中的，如在当前方法结束后，在当前方法返回值的apps还未发送给客户端之前，某个lease的数据又被修改了。那么发送给client的这个数据就是最新的二次的数据
+            // 这种情况下会导致client接收这个增量数据中丢失了，一次修改的话，会让该client引发全量下载请求。
+            // 为了避免这种情况发生，返回的instanceInfo数据会在创建一个新的instanceInfo，使当前方法返回的apps中的instanceInfo与recentlyChangedQueue队列返回的instanceInfo没有关系。 
+            // 2.为什么全量下载的时候没有做第二次创建操作？  
+            // 答：对于全量下载，操作的共享集合为注册表registry，与recentlyChangedQueue无关。
+            // 若在当前方法（全量下载方法）结束后，在当前方法返回的apps还未发送给client之前，某个lease的数据又被修改了，那么发送给client的这个数据就是二次修改的数据。
+            // 二次修改前的数据对于client来说丢失就丢失了，但对于客户端来说，这次丢失好还是不好呢？丢失是好的。
+            解释以上信息：
+            比如客户端1要从服务端下载注册表，该服务端存储的是其他客户端的提供服务的微服务，比如该服务端存储了其他客户端的4个服务，这四个客户端服务存储于注册表中，本来应该这四个客户端都要通过服务端返回给客户端1的，但是在还没返回的时候，4个客户端的其中某个客户端宕机了，4个客户端中的某个宕机了以后立马同步到服务端，但是此时服务端已经向客户端1发送了其他的4个客户端。这个是场景。后期自己练习下得到结论TODO
+            app.addInstance(new InstanceInfo(decorateInstanceInfo(lease)));
+        }
+        // 处理远程region
+        if (includeRemoteRegion) {
+            for (String remoteRegion : remoteRegions) {
+                RemoteRegionRegistry remoteRegistry = regionNameVSRemoteRegistry.get(remoteRegion);
+                if (null != remoteRegistry) {
+                    Applications remoteAppsDelta = remoteRegistry.getApplicationDeltas();
+                    if (null != remoteAppsDelta) {
+                        for (Application application : remoteAppsDelta.getRegisteredApplications()) {
+                            if (shouldFetchFromRemoteRegistry(application.getName(), remoteRegion)) {
+                                Application appInstanceTillNow =
+                                        apps.getRegisteredApplications(application.getName());
+                                if (appInstanceTillNow == null) {
+                                    appInstanceTillNow = new Application(application.getName());
+                                    apps.addApplication(appInstanceTillNow);
+                                }
+                                for (InstanceInfo instanceInfo : application.getInstances()) {
+                                    appInstanceTillNow.addInstance(new InstanceInfo(instanceInfo));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Applications allApps = getApplicationsFromMultipleRegions(remoteRegions);
+        apps.setAppsHashCode(allApps.getReconcileHashCode());
+        return apps;
+    } finally {
+        write.unlock();
+    }
+}
+
+
+recentlyChangedQueue最近更新队列是在哪里清理的？
+答：
+protected AbstractInstanceRegistry(EurekaServerConfig serverConfig, EurekaClientConfig clientConfig, ServerCodecs serverCodecs, EurekaServerHttpClientFactory eurekaServerHttpClientFactory) {
+    this.serverConfig = serverConfig;
+    this.clientConfig = clientConfig;
+    this.serverCodecs = serverCodecs;
+    this.eurekaServerHttpClientFactory = eurekaServerHttpClientFactory;
+    this.recentCanceledQueue = new CircularQueue<Pair<Long, String>>(1000);
+    this.recentRegisteredQueue = new CircularQueue<Pair<Long, String>>(1000);
+
+    this.renewsLastMin = new MeasuredRate(1000 * 60 * 1);
+    // 开启了对 recentlyChangedQueue中的元素清除任务
+    this.deltaRetentionTimer.schedule(getDeltaRetentionTask(),
+            serverConfig.getDeltaRetentionTimerIntervalInMs(),
+            serverConfig.getDeltaRetentionTimerIntervalInMs());
+}
+private TimerTask getDeltaRetentionTask() {
+    return new TimerTask() {
+
+        @Override
+        public void run() {
+            Iterator<RecentlyChangedItem> it = recentlyChangedQueue.iterator();
+            while (it.hasNext()) {
+                // 当前时间 - 最后修改时间 > 元素可以在队列中存在的最长时间。 = true的话则删除里面元素
+                // 为队列中的当前client被最后修改的时间戳 小于 当前时间 - 配置文件配置的，recentlyChangedQueue中的recent的时间
+                if (it.next().getLastUpdateTime() < System.currentTimeMillis() - serverConfig.getRetentionTimeInMSInDeltaQueue()) {
+                    it.remove();
+                } else {
+                    // 只要当前遍历的元素不满足前面的条件，那么后面的所有元素都不会满足，不用再判断了
+                    break;
+                }
+            }
+        }
+
+    };
+}
+
+// recentlyChangedQueue队列是有序的，其是按照添加对立的时间生序排列的，即最新添加的元素一定是放在队尾的（时间最大）。最老添加的数据一定是放在队首的（时间最小）
+
+private final ConcurrentHashMap<String, Map<String, Lease<InstanceInfo>>> registry = new ConcurrentHashMap<String, Map<String, Lease<InstanceInfo>>>();
+private ConcurrentLinkedQueue<RecentlyChangedItem> recentlyChangedQueue = new ConcurrentLinkedQueue<>();
+
+读写锁问题： 反着加
+发现了三个问题
+1.读写锁反着加为什么？2.同样是写操作，为什么处理续约请求的方法却没有加锁？3.同样是读操作，为什么全量下载方法没有加锁？
+  方法名                   操作的共享集合                         读/写操作    添加的锁
+register()                registry、recentlyChangedQueue         写         读锁
+statusUpdate()            registry、recentlyChangedQueue         写         读锁
+deleteStatusOveriden()    registry、recentlyChangedQueue         写         读锁
+renew()                   registry、recentlyChangedQueue         写         无锁
+全量下载方法                registry                              读         无锁
+增量下载方法                recentlyChangedQueue                  读         无锁
+
+整体来说是为了保证共享集合recentlyChangedQueue的迭代稳定性。
+加锁方法的特征是，所有对recentlyChangedQueue共享集合操作的方法都添加了锁。而没有对其进行操作的方法，没有加锁。
+为什么写操作要添加读锁呢
+若对这些写操作添加写锁。是否可以？写锁是排它锁，如果对recentlyChangedQueue添加写锁，当有一个写操作正在发生时，此时写锁就会开启，其他线程对该recentlyChangedQueue共享集合进行读/写操作时，会进行阻塞状态，会排队。排它锁的性能比较低下。
+而在写操作的时候添加读锁，则会使所有线程对recentlyChangedQueue该共享集合执行写操作的时候实现并行，执行效率高。所谓读锁就是不让其他线程进行读到脏数据，等该线程写完了以后就可以进行读取了。保证了读写不能同时进行的操作。
+为什么读操作添加写锁？
+为了保证对共享集合recentlyChangedQueue的读写操作的互斥。保证读写不允许同时进行。
+主要原因是读取的时候加了写锁，这表明读取的时候不允许写入任何数据。写入数据加了读锁的话，表示此时不能读取数据。
+这个意思就是保证迭代稳定性。
+
+续约操作，写操作，是否能加写锁？
+答：不能。续约是个写操作频率非常高的操作，如果为他添加了写锁，则意味着其他client的续约无法实现并行操作，会发生排队（阻塞）等待。这会让程序变得更慢，因为写锁是排他锁。
+续约操作是否能添加读锁？
+答：不能，因为添加读锁是为了与写操作进行互斥，在上述所有方法中，对registry的所有操作中均没有添加写锁，所以这里的写操作也无需添加读锁。
+
+需要注意的是我们的关注点虽然一直都在recentlyChangedQueue上， 但是从代码的角度来看recentlyChangedQueue和registry的写操作其实都是在一个代码块中，相当于对recentlyChangedQueue进行写操作的时候加入了读锁，registry也是加入了读锁，这里会影响registry的效率吗？不会影响，因为读锁是共享锁。
+
+如果不加锁会怎样？
+若不对recentlyChangedQueue写操作或者读操作进行加锁，可能所有线程会对recentlyChangedQueue进行同时操作的情况，会引发recentlyChangedQueue的值有脏数据问题。
+
+为什么全量下载没有加写锁？
+若为其添加了写锁，会导致某个client在读取期间，其他client的续约请求处理被阻塞的情况。
+
+
+
+定时清除过期的client：
+protected void postInit() {
+    renewsLastMin.start();
+    // 若清除任务不为空，则先将该任务取消
+    if (evictionTaskRef.get() != null) {
+        evictionTaskRef.get().cancel();
+    }
+    // 将新的清除任务添加到ref对象，并开启这个定时任务
+    evictionTaskRef.set(new EvictionTask());
+    evictionTimer.schedule(evictionTaskRef.get(),
+            serverConfig.getEvictionIntervalTimerInMs(),
+            serverConfig.getEvictionIntervalTimerInMs());
+}
+
+
+class EvictionTask extends TimerTask {
+
+private final AtomicLong lastExecutionNanosRef = new AtomicLong(0l);
+
+@Override
+public void run() {
+    try {
+        // 开启补偿时间
+        long compensationTimeMs = getCompensationTimeMs();
+        logger.info("Running the evict task with compensationTime {}ms", compensationTimeMs);
+        // 开启清除任务
+        evict(compensationTimeMs);
+    } catch (Throwable e) {
+        logger.error("Could not run the evict task", e);
+    }
+}
+long getCompensationTimeMs() {
+    // 获取当前时间的纳秒单位，获取本地清除操作开始的时间点
+    long currNanos = getCurrentTimeNano();
+    // 该方法是先获取上一次set的值，然后将当前的值curNanos设置到lastNanos里面，每次取出来的都是上一次的值，每次设置的都是新值。
+    // 这次获取的是上次清除操作开始的时间点
+    long lastNanos = lastExecutionNanosRef.getAndSet(currNanos);
+    if (lastNanos == 0l) {
+        return 0l;
+    }
+ 
+    // 计算本次与上次操作的时间差，时间间隔
+    long elapsedMs = TimeUnit.NANOSECONDS.toMillis(currNanos - lastNanos);
+    // 间隔时长减去在yml文件里面配置的操作时间间隔 = 补偿时间
+    long compensationTime = elapsedMs - serverConfig.getEvictionIntervalTimerInMs();
+    // 补偿时间小于等于0的话则返回0l，否则返回本身。
+    return compensationTime <= 0l ? 0l : compensationTime;
+}
+
+long getCurrentTimeNano() {  // for testing
+    return System.nanoTime();
+}
+
+public void evict(long additionalLeaseMs) {
+    logger.debug("Running the evict task");
+    // 若注册表中的实例不会过期。则直接结束，不用清除。返回true取反表明client会过期，执行下面删除逻辑，如果返回false取反表明client不会过期，不执行下面删除逻辑。
+    if (!isLeaseExpirationEnabled()) {
+        logger.debug("DS: lease expiration is currently disabled.");
+        return;
+    }
+
+    // We collect first all expired items, to evict them in random order. For large eviction sets,
+    // if we do not that, we might wipe out whole apps before self preservation kicks in. By randomizing it,
+    // the impact should be evenly distributed across all applications.
+    List<Lease<InstanceInfo>> expiredLeases = new ArrayList<>();
+    // 遍历服务端的注册表，查询所有过期的client
+    for (Entry<String, Map<String, Lease<InstanceInfo>>> groupEntry : registry.entrySet()) {
+        Map<String, Lease<InstanceInfo>> leaseMap = groupEntry.getValue();
+        if (leaseMap != null) {
+            for (Entry<String, Lease<InstanceInfo>> leaseEntry : leaseMap.entrySet()) {
+                Lease<InstanceInfo> lease = leaseEntry.getValue();
+                // 只要当前遍历的lease过期了，会将其添加到列表中
+                if (lease.isExpired(additionalLeaseMs) && lease.getHolder() != null) {
+                    expiredLeases.add(lease);
+                }
+            }
+        }
+    }
+
+    // To compensate for GC pauses or drifting local time, we need to use current registry size as a base for
+    // triggering self-preservation. Without that we would wipe out full registry.
+    // 获取到当前注册表中的注册数量client的数量
+    int registrySize = (int) getLocalRegistrySize();
+    // 计算出自我保护机制的阈值，client的数量乘以0.85
+    int registrySizeThreshold = (int) (registrySize * serverConfig.getRenewalPercentThreshold());
+    // 计算出可以清除的边界值，比如100减去85=15
+    int evictionLimit = registrySize - registrySizeThreshold;
+
+    // 获取要清除client的数量
+    int toEvict = Math.min(expiredLeases.size(), evictionLimit);
+    if (toEvict > 0) {
+        logger.info("Evicting {} items (expired={}, evictionLimit={})", toEvict, expiredLeases.size(), evictionLimit);
+        // 以下是洗牌算法
+        Random random = new Random(System.currentTimeMillis());
+        for (int i = 0; i < toEvict; i++) {
+            // Pick a random item (Knuth shuffle algorithm)
+            // 获取一个随机数
+            int next = i + random.nextInt(expiredLeases.size() - i);
+            // 将expiredLeases列表中的第i与第next元素互换
+            Collections.swap(expiredLeases, i, next);
+            // 获取到第i个元素
+            Lease<InstanceInfo> lease = expiredLeases.get(i);
+            // 获取到client微服务名称
+            String appName = lease.getHolder().getAppName();
+            // 获取id
+            String id = lease.getHolder().getId();
+            EXPIRED.increment();
+            logger.warn("DS: Registry: expired lease for {}/{}", appName, id);
+            // 将第i个元素删除下架   
+            internalCancel(appName, id, false);
+        }
+    }
+}
+# 关闭自我保护机制，即不用保护server了，只要有过期的client就立马清除掉，不用考虑可用性问题。
+enable-self-preservation: true
+
+// 返回true表示client会过期，返回false表示client不会过期。
+@Override
+public boolean isLeaseExpirationEnabled()() {
+    // 上面的配置是true，这里取反，默认是true，如果是false的话这里直接取反返回true。
+    if (!isSelfPreservationModeEnabled()) {
+        // The self preservation mode is disabled, hence allowing the instances to expire.
+        return true;
+    }
+    // 自我保护机制开启的，
+    // numberOfRenewsPerMinThreshold开启client过期模式的阈值，是平均每分钟收到的续约数量，若最后一分钟收到的续约数量大于这个阈值，说明现在的client数量很多，不用考虑可用性问题。
+    // 只要出现过期client，直接干掉。 若小于这个阈值，则开启保护，为了保证可用性，出现了过期的client，也不会将其在注册表中删除掉。
+    return numberOfRenewsPerMinThreshold > 0 && getNumOfRenewsInLastMin() > numberOfRenewsPerMinThreshold;
+}
+
+client端的线程池名称是 DiscoveryClient-0 、 DiscoveryClient-1、DiscoveryClient-HeartbeatExecutor、DiscoveryClient-InstancelnfoReplicator、DiscoveryClient-CacheRefreshExecutor
+DiscoveryClient-0-1是在DiscoveryClient类中的scheduler属性
+DiscoveryClient-HeartbeatExecutor是在DiscoveryClient类中的heartbeatExecutor属性
+DiscoveryClient-CacheRefreshExecutor是在DiscoveryClient类中的cacheRefreshExecutor属性
+DiscoveryClient-InstancelnfoReplicator是在InstanceInfoReplicator类中的scheduler属性
+
+server端开启的线程池名称Eureka-CacheFillTimer、Eureka-DeltaRetentionTimer、Eureka-EvictionTimer、Eureka-Jersey3Client-Conn-Cleaner、Eureka-MeasureRateTimer、Eureka-PeerNodesUpdater、ReplicaAwareInstanceRegistry - RenewalThresholdUpdater、TaskAcceptor、TaskAcceptor、TaskBatchingWorker、TaskNonBatchingWorker
+Eureka-CacheFillTimer存在于ResponseCacheImpl类中，属性名叫timer。
+Eureka-DeltaRetentionTimer存在于AbstractInstanceRegistry抽象类中，属性名叫deltaRetentionTimer。
+Eureka-EvictionTimer存在于AbstractInstanceRegistry类中，属性名叫evictionTimer。
+Eureka-Jersey3Client-Conn-Cleaner存在于EurekaJersey3ClientImpl类中，属性名叫eurekaConnCleaner。
+Eureka-MeasureRateTimer存在于MeasuredRate类中，属性是timer。
+Eureka-PeerNodesUpdater存在于PeerEurekaNodes类中，属性名叫taskExecutor。
+ReplicaAwareInstanceRegistry - RenewalThresholdUpdater存在于PeerAwareInstanceRegistryImpl类中，属性名叫timer。
+TaskAcceptor存在于AcceptorExecutor类中，属性名叫acceptorThread。
+TaskBatchingWorker、TaskNonBatchingWorker两个线程池都存在于TaskExecutors类中的singleItemExecutors方法和batchExecutors方法。
+
+
+第一次数据开始集群操作的时候就是client端启动完毕后InstanceInfoReplicator这个类开启的定时任务（该定时任务是已经启动完毕了，默认40秒后开启。）
+
+
+http://Eureka-Server-2:8092/eureka/apps/JACK-CONSUMER/192.168.0.124:jack-consumer:8094?status=UP&lastDirtyTimestamp=1710425788961 // 发送心跳的url
+
+迭代稳定性：一般情况下，对于多线程操作共享数组或者集合，我们在对其元素进行修改操作的时候，不要直接对该数组或者集合进行操作，而是创建一个临时的数组或者集合，将原数组或者集合中的数据复制给临时的数组或者集合，然后在对这个临时的数组或者集合进行修改操作。执行完毕以后在将临时数据或者集合赋值给原数组或者集合，这种操作就是迭代稳定性。
+
+
+获取全量的方法：http请求的用的jersey框架，这个类的ApplicationsResource，getContainers方法。
+获取增量的方法：getContainerDifferential和上面一个类
+发送续约心跳：通过client端发送给server端，server端处理请求InstanceResource这个类里面的renewLease这个方法
+取消续约心跳的方法：在上面同一个类里面的cancelLease方法。
+Eureka集群节点复制数据：在这个PeerReplicationResource类里面的batchReplication方法
+client请求注册到server端的方法：在这个ApplicationResource类里面的addInstance方法
+获取server端存储的client的实例信息：在这个类ApplicationResource里面的getInstanceInfo方法。
+获取server端存储的client的Application主机信息：getApplication方法，跟上面同一个类。
+client端请求更新的可用状态或者删除可用状态：InstanceResource这个类里面的statusUpdate方法和deleteStatusUpdate方法。
+
+

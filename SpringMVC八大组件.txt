@@ -1,0 +1,19 @@
+MultipartResolver 实现类是StandardServletMultipartResolver。  文件上传解析器，多部件解析器
+
+LocaleResolver 实现类是AcceptHeaderLocaleResolver。 国际化解析器，区域信息解析器
+
+ThemeResolver 的实现抽象类是AbstractThemeResolver具体实现类是FixedThemeResolver    6.0过期，已经标记过时类。主题解析器
+
+List<HandlerMapping> 是个数组，该接口的实现类是RequestMappingHandlerMapping,抽象类是RequestMappingInfoHandlerMapping。handler映射处理器映射器，处理请求的人（三层架构中的Controller）：保存了所有请求由谁来处理请求的映射关系。
+
+List<HandlerAdapter> 是个数组，该接口的实现类是RequestMappingHandlerApapter,抽象类是AbstractHandlerMethodAdapter。handler的处理器的适配器，超级反射工具。
+
+List<HandlerExceptionResolver>是个数组， TODO。handler的异常解析器，异常处理功能
+
+RequestToViewNameTranslator是个接口，实现类是DefaultRequestToViewNameTranslator。把请求转成视图名的翻译器（要跳转的页面地址） 
+
+FlashMapManager接口，抽象类是AbstractFlashMapManager,实现类SessionFlashMapManager。闪存管理器
+
+List<ViewResolver>是个数组，TODO。视图解析器，要去哪些页面，怎么过去都是由他过去的，
+
+以上是DispatherServlet中的九大组件，全是接口，留下了很大的定制化性，完全可以自定义实现自己的逻辑。Spring默认有准备好的组件实现，上面就是部分实现。

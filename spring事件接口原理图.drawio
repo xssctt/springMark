@@ -1,0 +1,59 @@
+<mxfile host="Electron" modified="2023-05-20T14:18:36.750Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/21.2.8 Chrome/112.0.5615.165 Electron/24.2.0 Safari/537.36" etag="PBR-B9dRLdR3R015Agan" version="21.2.8" type="device">
+  <diagram name="第 1 页" id="sT8YpRMCckUEq8WbnyMg">
+    <mxGraphModel dx="1570" dy="537" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="lFWm9f2vTsPu7ONLhb9e-2" target="lFWm9f2vTsPu7ONLhb9e-5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-2" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;事件的发布者，方法是publishEvent(ApplicationEvent);&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-50" y="350" width="290" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-3" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;接口是ApplicationEventPublisher&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="-50" y="310" width="290" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-4" value="ApplicationListener事件接收者（事件订阅者）" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1295" y="260" width="130" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="lFWm9f2vTsPu7ONLhb9e-5" target="lFWm9f2vTsPu7ONLhb9e-4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1180" y="405" />
+              <mxPoint x="1180" y="290" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="lFWm9f2vTsPu7ONLhb9e-5" target="lFWm9f2vTsPu7ONLhb9e-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=-0.002;entryY=0.678;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="lFWm9f2vTsPu7ONLhb9e-5" target="lFWm9f2vTsPu7ONLhb9e-12">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1180" y="405" />
+              <mxPoint x="1180" y="531" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-5" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;ApplicationEventMulticaster事件派发器，专门管理事件监听然后将事件传递给所有的接收者&lt;br&gt;方法是applicationListener(ApplicationListener)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="440" y="347.5" width="400" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-7" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;发布事件&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="280" y="370" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-10" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;接口是ApplicationEventMulticaster，&lt;br&gt;用于管理事件监听的接口，可以删除也可以管理多个&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="435" y="295" width="440" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-11" value="ApplicationListener事件接收者（事件订阅者）" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1297.5" y="375" width="130" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-12" value="ApplicationListener事件接收者（事件订阅者）" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1295" y="490" width="135" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="lFWm9f2vTsPu7ONLhb9e-18" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;ApplicationEvent事件消息，&lt;br&gt;ApplicationEvent是ApplicationListener的泛型，&lt;br&gt;事件的具体消息从泛型里面直接取出来。&lt;/font&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="860" y="347.5" width="320" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
